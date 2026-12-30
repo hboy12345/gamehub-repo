@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>ALPINE DROP — 3D Snowboarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;900&family=Outfit:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --alpine-navy: #0a1929;
+  --alpine-panel: rgba(10, 25, 41, 0.78);
+  --alpine-panel-light: rgba(15, 36, 58, 0.56);
+  --alpine-border: rgba(226, 242, 255, 0.22);
+  --snow-white: #f5faff;
+  --snow-muted: #c2d8ee;
+  --glacier-blue: #38bdf8;
+  --vermilion: #ff521b;
+  --vermilion-hover: #ff6938;
+  --gold: #facc15;
+
+  --font-display: 'Outfit', 'Noto Sans KR', sans-serif;
+  --font-body: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --text-heading: clamp(1.75rem, 3vw, 2.35rem);
+  --text-body: 0.975rem;
+  --text-sm: 0.84rem;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #134b8a;
+  color: var(--snow-white);
+  font-family: var(--font-body);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+#game-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Speed vignette for exhilarating high-speed sensation */
+.speed-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(56, 189, 248, 0) 56%,
+    rgba(12, 34, 58, 0.42) 100%
+  );
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.speed-vignette.surge {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(56, 189, 248, 0) 48%,
+    rgba(56, 189, 248, 0.34) 100%
+  );
+}
+
+/* ---- HUD ---- */
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(16px, 2.4vw, 28px);
+  z-index: 10;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.hud-score-block {
+  background: var(--alpine-panel-light);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--alpine-border);
+  border-radius: 14px;
+  padding: 12px 18px;
+  min-width: 196px;
+}
+
+.hud-zone-line {
+  font-size: var(--text-sm);
+  color: var(--snow-muted);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.hud-dot {
+  opacity: 0.5;
+}
+
+.hud-score-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.hud-score {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-combo {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-combo-track {
+  margin-top: 6px;
+  height: 3px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.hud-combo-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--glacier-blue), var(--gold));
+  transform-origin: left center;
+}
+
+.hud-best {
+  margin-top: 5px;
+  font-size: var(--text-sm);
+  color: var(--snow-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-lives-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(226, 242, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hud-lives-label {
+  font-size: var(--text-sm);
+  color: var(--snow-muted);
+  font-weight: 600;
+}
+
+.hud-lives {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.life-pip {
+  width: 22px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background-color 180ms ease-out, transform 180ms ease-out, box-shadow 180ms ease-out;
+}
+
+.life-pip.active {
+  background: var(--glacier-blue);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+}
+
+.hud-lives.invuln .life-pip.active {
+  background: var(--gold);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.7);
+}
+
+.hud-actions {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-icon-btn {
+  appearance: none;
+  background: var(--alpine-panel-light);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--alpine-border);
+  color: var(--snow-white);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, transform 140ms ease-out, border-color 160ms ease-out;
+}
+
+.hud-icon-btn:hover {
+  background: rgba(15, 36, 58, 0.85);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.hud-icon-btn:active {
+  transform: scale(0.97);
+}
+
+/* Ephemeral trick & zone banners */
+.trick-feed {
+  position: fixed;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.trick-toast {
+  background: rgba(10, 25, 41, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  backdrop-filter: blur(10px);
+  border-radius: 12px;
+  padding: 9px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  box-shadow: 0 12px 30px rgba(0, 12, 28, 0.35);
+  animation: toastPop 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.trick-toast-pts {
+  font-family: var(--font-display);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes toastPop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.98);
+  }
+}
+
+.zone-banner {
+  position: fixed;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  text-shadow: 0 4px 24px rgba(8, 22, 38, 0.65);
+  animation: zoneFade 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.zone-banner-title {
+  font-size: clamp(1.85rem, 4vw, 2.75rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.zone-banner-sub {
+  margin-top: 4px;
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--glacier-blue);
+}
+
+@keyframes zoneFade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+
+.air-indicator {
+  position: fixed;
+  bottom: 126px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 82, 27, 0.9);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--text-body);
+  padding: 7px 16px;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 24px rgba(255, 82, 27, 0.35);
+}
+
+/* Bottom Telemetry */
+.hud-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.hud-speed-block {
+  background: var(--alpine-panel-light);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--alpine-border);
+  border-radius: 14px;
+  padding: 12px 18px;
+}
+
+.hud-speed-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+#hud-speed {
+  font-family: var(--font-display);
+  font-size: 2.55rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-speed-block.surge #hud-speed {
+  color: var(--gold);
+}
+
+.hud-speed-unit {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--snow-muted);
+}
+
+.hud-metrics-line {
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  color: var(--snow-muted);
+  display: flex;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-metrics-line strong {
+  color: var(--snow-white);
+  font-weight: 700;
+}
+
+.hud-key-hint {
+  background: var(--alpine-panel-light);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--alpine-border);
+  border-radius: 12px;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: var(--text-sm);
+  color: var(--snow-muted);
+}
+
+.hud-key-hint strong {
+  color: var(--snow-white);
+  margin-right: 4px;
+}
+
+/* ---- Overlays (Start Menu, Pause, Crash Summary) ---- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 20;
+}
+
+/* Open sunlit hero composition over live 3D mountain */
+.overlay-menu {
+  align-items: flex-end;
+  padding-bottom: clamp(32px, 6vh, 68px);
+  background: linear-gradient(
+    to top,
+    rgba(9, 23, 39, 0.84) 0%,
+    rgba(9, 23, 39, 0.42) 45%,
+    rgba(9, 23, 39, 0.05) 100%
+  );
+}
+
+.menu-lang-btn {
+  position: fixed;
+  top: clamp(16px, 2.4vw, 28px);
+  right: clamp(16px, 2.4vw, 28px);
+  z-index: 25;
+}
+
+.menu-content {
+  width: min(760px, 100%);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(3.3rem, 8.2vw, 6.4rem);
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  color: var(--snow-white);
+  text-shadow: 0 8px 34px rgba(8, 22, 38, 0.55);
+}
+
+.hero-subtitle {
+  margin-top: 14px;
+  font-size: clamp(1rem, 1.8vw, 1.18rem);
+  color: #e6f2ff;
+  font-weight: 500;
+  max-width: 52ch;
+  word-break: keep-all;
+  text-wrap: balance;
+  text-shadow: 0 2px 12px rgba(8, 22, 38, 0.6);
+}
+
+.primary-cta {
+  margin-top: 26px;
+  appearance: none;
+  border: none;
+  background: var(--vermilion);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 1.08rem;
+  font-weight: 700;
+  padding: 15px 40px;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 12px 32px rgba(255, 82, 27, 0.42);
+  transition: background-color 160ms ease-out, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.primary-cta:hover {
+  background: var(--vermilion-hover);
+  transform: translateY(-2px);
+}
+
+.primary-cta:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.secondary-cta {
+  appearance: none;
+  background: transparent;
+  color: var(--snow-white);
+  border: 1px solid var(--alpine-border);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: 600;
+  padding: 13px 26px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out;
+}
+
+.secondary-cta:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.controls-grid {
+  margin-top: 28px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 22px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(226, 242, 255, 0.22);
+  text-align: left;
+}
+
+.control-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-sm);
+}
+
+.control-key {
+  font-weight: 700;
+  color: var(--glacier-blue);
+  white-space: nowrap;
+}
+
+.control-desc {
+  color: var(--snow-muted);
+  text-align: right;
+}
+
+.menu-best {
+  margin-top: 16px;
+  font-size: var(--text-sm);
+  color: var(--snow-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-best strong {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* Modal Panels (Pause & Crash Summary) */
+.overlay-modal {
+  background: rgba(8, 21, 36, 0.56);
+  backdrop-filter: blur(8px);
+}
+
+.modal-panel {
+  width: min(460px, 100%);
+  background: var(--alpine-panel);
+  border: 1px solid var(--alpine-border);
+  border-radius: 20px;
+  padding: 32px 28px;
+  text-align: center;
+  box-shadow: 0 24px 64px rgba(0, 10, 24, 0.55);
+}
+
+.modal-title {
+  font-size: var(--text-heading);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.modal-desc {
+  margin-top: 8px;
+  font-size: var(--text-body);
+  color: var(--snow-muted);
+}
+
+.result-score-wrap {
+  margin-top: 22px;
+  padding: 18px 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 14px;
+}
+
+.result-score-label {
+  font-size: var(--text-sm);
+  color: var(--snow-muted);
+}
+
+.result-score {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-new-best {
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.result-stats {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.stat-cell {
+  padding: 12px;
+  border-top: 1px solid rgba(226, 242, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: var(--text-sm);
+  color: var(--snow-muted);
+}
+
+.stat-val {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-actions .primary-cta {
+  margin-top: 0;
+  width: 100%;
+}
+
+/* Mobile Touch Controls */
+.touch-controls {
+  display: none;
+  position: fixed;
+  bottom: 20px;
+  left: 16px;
+  right: 16px;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.touch-group {
+  display: flex;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  border: 1px solid var(--alpine-border);
+  background: rgba(10, 25, 41, 0.7);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.touch-btn-accent {
+  background: rgba(255, 82, 27, 0.85);
+  border-color: rgba(255, 160, 120, 0.5);
+}
+
+@media (max-width: 760px) {
+  .controls-grid {
+    grid-template-columns: 1fr;
+  }
+  .hud-key-hint {
+    display: none;
+  }
+  .hud {
+    padding: 12px;
+  }
+  .hud-score-block {
+    padding: 9px 13px;
+    min-width: 148px;
+  }
+  .hud-score {
+    font-size: 1.5rem;
+  }
+  .hud-speed-block {
+    padding: 9px 13px;
+  }
+  #hud-speed {
+    font-size: 2rem;
+  }
+  .hud-icon-btn {
+    padding: 7px 10px;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 760px) and (pointer: coarse) {
+  .hud-bottom {
+    margin-bottom: 76px;
+  }
+  .touch-controls {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trick-toast,
+  .zone-banner {
+    animation: none;
+  }
+  .primary-cta,
+  .hud-icon-btn,
+  .speed-vignette {
+    transition: none;
+  }
+}
+
+</style>
+</head>
+<body>
+
+    <canvas id="game-canvas" aria-label="3D 스노우보드 게임 화면"></canvas>
+
+    <!-- Speed rush vignette overlay -->
+    <div id="speed-vignette" class="speed-vignette" aria-hidden="true"></div>
+
+    <!-- In-Game Minimal Alpine HUD -->
+    <div id="hud" class="hud hidden">
+      <header class="hud-top">
+        <div class="hud-score-block">
+          <div class="hud-zone-line">
+            <span id="hud-zone-name">설원 능선</span>
+            <span class="hud-dot">·</span>
+            <span id="hud-steepness">26°</span>
+          </div>
+          <div class="hud-score-row">
+            <span id="hud-score" class="hud-score">0</span>
+            <span id="hud-combo-pill" class="hud-combo hidden">×1</span>
+          </div>
+          <div id="hud-combo-track" class="hud-combo-track hidden">
+            <div id="hud-combo-fill" class="hud-combo-fill"></div>
+          </div>
+          <div class="hud-best"><span data-i18n="hudBest">최고</span> <span id="hud-best">0</span></div>
+          <div class="hud-lives-row" aria-label="남은 보호 횟수">
+            <span class="hud-lives-label" data-i18n="hudShield">보호</span>
+            <div id="hud-lives" class="hud-lives">
+              <span class="life-pip active"></span>
+              <span class="life-pip active"></span>
+              <span class="life-pip active"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-lang-hud" class="hud-icon-btn" type="button" title="Switch to English">
+            EN
+          </button>
+          <button id="btn-camera" class="hud-icon-btn" type="button" title="카메라 시점 전환 (C)" data-i18n="hudCameraBtn">
+            시점 (C)
+          </button>
+          <button id="btn-mute" class="hud-icon-btn" type="button" title="사운드 켜기/끄기">
+            사운드 켜짐
+          </button>
+          <button id="btn-pause" class="hud-icon-btn" type="button" title="일시정지 (P / Esc)" data-i18n="hudPauseBtn">
+            일시정지
+          </button>
+        </div>
+      </header>
+
+      <!-- Center ephemeral feedback (tricks, zone transitions, notices) -->
+      <div id="trick-feed" class="trick-feed" aria-live="polite"></div>
+      <div id="zone-banner" class="zone-banner hidden" aria-live="polite">
+        <div id="zone-banner-title" class="zone-banner-title">설원 능선</div>
+        <div id="zone-banner-sub" class="zone-banner-sub">평균 경사 26°</div>
+      </div>
+      <div id="air-indicator" class="air-indicator hidden">
+        <span data-i18n="hudAirTrick">공중 트릭!</span> <span id="air-time">0.0s</span>
+      </div>
+
+      <footer class="hud-bottom">
+        <div class="hud-speed-block">
+          <div class="hud-speed-value">
+            <span id="hud-speed">0</span>
+            <span class="hud-speed-unit">km/h</span>
+          </div>
+          <div class="hud-metrics-line">
+            <span><span data-i18n="hudRun">활강</span> <strong id="hud-distance">0m</strong></span>
+            <span class="hud-dot">·</span>
+            <span><span data-i18n="hudDrop">고도 하강</span> <strong id="hud-drop">0m</strong></span>
+          </div>
+        </div>
+
+        <div class="hud-key-hint">
+          <span><strong>A / D</strong> <span data-i18n="hintCarve">카빙·스핀</span></span>
+          <span><strong>W</strong> <span data-i18n="hintTuck">가속·플립</span></span>
+          <span><strong>S</strong> <span data-i18n="hintBrake">브레이크</span></span>
+          <span><strong>Space</strong> <span data-i18n="hintJump">점프</span></span>
+          <span><strong>Shift</strong> <span data-i18n="hintGrab">그랩</span></span>
+        </div>
+      </footer>
+
+      <!-- Touch Controls for mobile / tablet -->
+      <div id="touch-controls" class="touch-controls">
+        <div class="touch-group">
+          <button class="touch-btn" data-touch="left" type="button">◀</button>
+          <button class="touch-btn" data-touch="right" type="button">▶</button>
+        </div>
+        <div class="touch-group">
+          <button class="touch-btn touch-btn-accent" data-touch="jump" type="button" data-i18n="touchJump">점프</button>
+          <button class="touch-btn" data-touch="grab" type="button" data-i18n="touchGrab">그랩</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Opening Summit Title Overlay -->
+    <main id="menu-overlay" class="overlay overlay-menu">
+      <button id="btn-lang-menu" class="hud-icon-btn menu-lang-btn" type="button" title="Switch to English">
+        EN
+      </button>
+      <div class="menu-content">
+        <h1 class="hero-title">ALPINE DROP</h1>
+        <p class="hero-subtitle" data-i18n="heroSubtitle">눈 덮인 가파른 설산을 가르며 점프와 공중 트릭에 도전하세요.</p>
+
+        <button id="btn-start" class="primary-cta" type="button" data-i18n="startBtn">활강 시작</button>
+
+        <div class="controls-grid" aria-label="조작 방법">
+          <div class="control-item">
+            <span class="control-key" data-i18n="ctrlMoveKey">A / D 또는 ◀ / ▶</span>
+            <span class="control-desc" data-i18n="ctrlMoveDesc">설원 카빙 / 공중 스핀</span>
+          </div>
+          <div class="control-item">
+            <span class="control-key" data-i18n="ctrlSpeedKey">W / S 또는 ▲ / ▼</span>
+            <span class="control-desc" data-i18n="ctrlSpeedDesc">자세 숙여 가속 / 브레이크 / 공중 플립</span>
+          </div>
+          <div class="control-item">
+            <span class="control-key" data-i18n="ctrlJumpKey">Space</span>
+            <span class="control-desc" data-i18n="ctrlJumpDesc">점프 (점프대 끝에서 누르면 슈퍼 점프)</span>
+          </div>
+          <div class="control-item">
+            <span class="control-key" data-i18n="ctrlGrabKey">Shift 또는 E</span>
+            <span class="control-desc" data-i18n="ctrlGrabDesc">공중 인디 그랩 보너스</span>
+          </div>
+        </div>
+
+        <div id="menu-best-row" class="menu-best hidden">
+          <span data-i18n="menuBestPrefix">최고 기록</span> <strong id="menu-best-score">0</strong><span data-i18n="menuBestSuffix">점</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Pause Overlay -->
+    <section id="pause-overlay" class="overlay overlay-modal hidden">
+      <div class="modal-panel">
+        <h2 class="modal-title" data-i18n="pauseTitle">일시정지</h2>
+        <p class="modal-desc" data-i18n="pauseDesc">숨을 고르고 다시 가파른 설원으로 내려가세요.</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="primary-cta" type="button" data-i18n="resumeBtn">계속 활강</button>
+          <button id="btn-pause-restart" class="secondary-cta" type="button" data-i18n="pauseRestartBtn">처음부터 다시 (R)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Crash / Run Summary Overlay -->
+    <section id="crash-overlay" class="overlay overlay-modal hidden">
+      <div class="modal-panel">
+        <h2 class="modal-title" data-i18n="crashTitle">활강 종료</h2>
+        <p id="crash-reason" class="modal-desc">설산 장애물과 충돌했습니다.</p>
+
+        <div class="result-score-wrap">
+          <div class="result-score-label" data-i18n="resultScoreLabel">최종 점수</div>
+          <div id="result-score" class="result-score">0</div>
+          <div id="result-new-best" class="result-new-best hidden" data-i18n="resultNewBest">새 최고 기록 달성!</div>
+        </div>
+
+        <div class="result-stats">
+          <div class="stat-cell">
+            <span class="stat-label" data-i18n="statDistance">활강 거리</span>
+            <strong id="stat-distance" class="stat-val">0m</strong>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label" data-i18n="statDrop">고도 하강</span>
+            <strong id="stat-drop" class="stat-val">0m</strong>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label" data-i18n="statSpeed">최고 속도</span>
+            <strong id="stat-speed" class="stat-val">0 km/h</strong>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label" data-i18n="statTricks">성공 트릭</span>
+            <strong id="stat-tricks" class="stat-val">0회</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-restart" class="primary-cta" type="button" data-i18n="restartBtn">다시 활강 (Space)</button>
+        </div>
+      </div>
+    </section>
+
+    
+  
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js","three/":"https://cdn.jsdelivr.net/npm/three@0.174.0/"}}</script>
+<script type="module">
+const SOURCES = {"audio.js":"// Procedural Web Audio API sound engine for alpine wind, snow carving, jumps, tricks & gates\nexport class AlpineAudio {\n  constructor() {\n    this.ctx = null;\n    this.enabled = true;\n    this.initialized = false;\n    this.carveGain = null;\n    this.carveFilter = null;\n    this.windGain = null;\n    this.windFilter = null;\n  }\n\n  unlock() {\n    if (this.initialized) {\n      if (this.ctx && this.ctx.state === 'suspended') {\n        this.ctx.resume();\n      }\n      return;\n    }\n    const AudioCtx = window.AudioContext || window.webkitAudioContext;\n    if (!AudioCtx) return;\n\n    this.ctx = new AudioCtx();\n    this.initialized = true;\n\n    // Create 2-second white/pink noise buffer for crisp snow hiss & mountain wind\n    const sampleRate = this.ctx.sampleRate;\n    const bufferSize = sampleRate * 2;\n    const noiseBuffer = this.ctx.createBuffer(1, bufferSize, sampleRate);\n    const out = noiseBuffer.getChannelData(0);\n    let b0 = 0, b1 = 0, b2 = 0;\n    for (let i = 0; i < bufferSize; i++) {\n      const white = Math.random() * 2 - 1;\n      b0 = 0.997 * b0 + white * 0.029;\n      b1 = 0.985 * b1 + white * 0.032;\n      b2 = 0.950 * b2 + white * 0.048;\n      out[i] = (b0 + b1 + b2 + white * 0.18) * 0.65;\n    }\n\n    // 1. Snow Carving Loop\n    const carveSrc = this.ctx.createBufferSource();\n    carveSrc.buffer = noiseBuffer;\n    carveSrc.loop = true;\n\n    this.carveFilter = this.ctx.createBiquadFilter();\n    this.carveFilter.type = 'bandpass';\n    this.carveFilter.frequency.value = 1200;\n    this.carveFilter.Q.value = 0.9;\n\n    this.carveGain = this.ctx.createGain();\n    this.carveGain.gain.value = 0;\n\n    carveSrc.connect(this.carveFilter);\n    this.carveFilter.connect(this.carveGain);\n    this.carveGain.connect(this.ctx.destination);\n    carveSrc.start();\n\n    // 2. Alpine Wind Loop\n    const windSrc = this.ctx.createBufferSource();\n    windSrc.buffer = noiseBuffer;\n    windSrc.loop = true;\n\n    this.windFilter = this.ctx.createBiquadFilter();\n    this.windFilter.type = 'lowpass';\n    this.windFilter.frequency.value = 320;\n    this.windFilter.Q.value = 1.4;\n\n    this.windGain = this.ctx.createGain();\n    this.windGain.gain.value = 0;\n\n    windSrc.connect(this.windFilter);\n    this.windFilter.connect(this.windGain);\n    this.windGain.connect(this.ctx.destination);\n    windSrc.start();\n  }\n\n  setMuted(muted) {\n    this.enabled = !muted;\n    if (!this.enabled && this.carveGain && this.windGain) {\n      const now = this.ctx.currentTime;\n      this.carveGain.gain.setTargetAtTime(0, now, 0.05);\n      this.windGain.gain.setTargetAtTime(0, now, 0.05);\n    }\n  }\n\n  updateContinuous(speed, carveIntensity, grounded, braking, active) {\n    if (!this.initialized || !this.ctx || !this.enabled) return;\n    const now = this.ctx.currentTime;\n\n    if (!active) {\n      this.carveGain.gain.setTargetAtTime(0, now, 0.08);\n      this.windGain.gain.setTargetAtTime(0.015, now, 0.2);\n      return;\n    }\n\n    const speedNorm = Math.min(1.4, speed / 34);\n\n    // Crisp powder scrape when grounded, intensified when carving or braking!\n    const targetCarveGain = grounded\n      ? Math.min(0.28, (0.04 + carveIntensity * 0.16 + (braking ? 0.14 : 0)) * speedNorm)\n      : 0;\n    const targetCarveFreq = 900 + speedNorm * 950 + carveIntensity * 900 + (braking ? 700 : 0);\n\n    this.carveGain.gain.setTargetAtTime(targetCarveGain, now, 0.05);\n    this.carveFilter.frequency.setTargetAtTime(targetCarveFreq, now, 0.06);\n\n    // Mountain wind rush climbs with speed & airtime\n    const targetWindGain = Math.min(0.22, 0.015 + speedNorm * 0.12 + (grounded ? 0 : 0.05));\n    const targetWindFreq = 220 + speedNorm * 580 + (grounded ? 0 : 220);\n\n    this.windGain.gain.setTargetAtTime(targetWindGain, now, 0.08);\n    this.windFilter.frequency.setTargetAtTime(targetWindFreq, now, 0.08);\n  }\n\n  playJump(bigAir = false) {\n    if (!this.initialized || !this.ctx || !this.enabled) return;\n    const now = this.ctx.currentTime;\n    const osc = this.ctx.createOscillator();\n    const gain = this.ctx.createGain();\n    osc.type = 'triangle';\n    osc.frequency.setValueAtTime(bigAir ? 180 : 150, now);\n    osc.frequency.exponentialRampToValueAtTime(bigAir ? 520 : 340, now + 0.18);\n\n    gain.gain.setValueAtTime(0.14, now);\n    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);\n\n    osc.connect(gain);\n    gain.connect(this.ctx.destination);\n    osc.start(now);\n    osc.stop(now + 0.22);\n  }\n\n  playLanding(impact = 0.6) {\n    if (!this.initialized || !this.ctx || !this.enabled) return;\n    const now = this.ctx.currentTime;\n    const osc = this.ctx.createOscillator();\n    const gain = this.ctx.createGain();\n    osc.type = 'sine';\n    osc.frequency.setValueAtTime(115, now);\n    osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);\n\n    gain.gain.setValueAtTime(Math.min(0.28, 0.1 + impact * 0.16), now);\n    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);\n\n    osc.connect(gain);\n    gain.connect(this.ctx.destination);\n    osc.start(now);\n    osc.stop(now + 0.17);\n  }\n\n  playTrickChime(combo = 1) {\n    if (!this.initialized || !this.ctx || !this.enabled) return;\n    const now = this.ctx.currentTime;\n    const baseFreq = 523.25 * Math.pow(1.06, Math.min(10, combo - 1)); // C5 rising with combo\n    [1, 1.25, 1.5].forEach((mult, idx) => {\n      const osc = this.ctx.createOscillator();\n      const gain = this.ctx.createGain();\n      osc.type = 'sine';\n      osc.frequency.setValueAtTime(baseFreq * mult, now + idx * 0.045);\n\n      gain.gain.setValueAtTime(0.09, now + idx * 0.045);\n      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.34);\n\n      osc.connect(gain);\n      gain.connect(this.ctx.destination);\n      osc.start(now + idx * 0.045);\n      osc.stop(now + idx * 0.045 + 0.36);\n    });\n  }\n\n  playGatePass() {\n    if (!this.initialized || !this.ctx || !this.enabled) return;\n    const now = this.ctx.currentTime;\n    [587.33, 880].forEach((freq, idx) => {\n      const osc = this.ctx.createOscillator();\n      const gain = this.ctx.createGain();\n      osc.type = 'triangle';\n      osc.frequency.setValueAtTime(freq, now + idx * 0.06);\n      gain.gain.setValueAtTime(0.11, now + idx * 0.06);\n      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.28);\n      osc.connect(gain);\n      gain.connect(this.ctx.destination);\n      osc.start(now + idx * 0.06);\n      osc.stop(now + idx * 0.06 + 0.3);\n    });\n  }\n\n  playCrash() {\n    if (!this.initialized || !this.ctx || !this.enabled) return;\n    const now = this.ctx.currentTime;\n    const osc = this.ctx.createOscillator();\n    const gain = this.ctx.createGain();\n    osc.type = 'sawtooth';\n    osc.frequency.setValueAtTime(140, now);\n    osc.frequency.exponentialRampToValueAtTime(34, now + 0.34);\n\n    gain.gain.setValueAtTime(0.24, now);\n    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);\n\n    osc.connect(gain);\n    gain.connect(this.ctx.destination);\n    osc.start(now);\n    osc.stop(now + 0.4);\n  }\n}\n","game.js":"import * as THREE from 'three';\nimport { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';\nimport { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';\nimport { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';\nimport { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';\nimport {\n  MountainTerrain,\n  getCenterX,\n  getCenterSlopeX,\n  getValleyHalfWidth,\n  getTerrainHeight,\n  getTerrainNormal,\n  getLocalSlopeDegrees,\n  getTerrainFeature,\n  getMountainZone\n} from './terrain.js';\nimport { AlpineWorld } from './world.js';\nimport { SnowboardRider } from './rider.js';\nimport { AlpineAudio } from './audio.js';\nimport { t } from './i18n.js';\n\nconst STORAGE_KEY_BEST = 'alpine_drop_best_v1';\n\nexport class SnowboardGame {\n  constructor(canvas, uiCallbacks) {\n    this.canvas = canvas;\n    this.ui = uiCallbacks;\n\n    this.state = 'menu'; // 'menu' | 'playing' | 'paused' | 'crashed'\n    this.cameraMode = 0; // 0: Chase, 1: Low Action, 2: Wide Alpine\n    this.cameraModeNames = ['체이스 뷰', '액션 뷰', '와이드 뷰'];\n\n    this.bestScore = Number(localStorage.getItem(STORAGE_KEY_BEST) || 0);\n    this.audio = new AlpineAudio();\n\n    this.keys = {\n      left: false,\n      right: false,\n      up: false,\n      down: false,\n      jump: false,\n      grab: false\n    };\n    this.touchInput = { left: false, right: false, jump: false, grab: false, tuck: false };\n    this.jumpJustPressed = false;\n    this.jumpBuffer = 0;\n\n    this.initRendererAndScene();\n    this.terrain = new MountainTerrain(this.scene);\n    this.world = new AlpineWorld(this.scene);\n    this.rider = new SnowboardRider(this.scene);\n\n    this.resetRunState();\n    this.bindEvents();\n\n    this.clock = new THREE.Clock();\n    this.elapsedTime = 0;\n    this.animate = this.animate.bind(this);\n    requestAnimationFrame(this.animate);\n  }\n\n  createAlpineEnvMap() {\n    // Generate a true PBR PMREM environment map mimicking an open sunlit snowy alpine sky\n    const pmrem = new THREE.PMREMGenerator(this.renderer);\n    const envScene = new THREE.Scene();\n\n    const skyGeo = new THREE.SphereGeometry(50, 24, 16);\n    const skyMat = new THREE.ShaderMaterial({\n      side: THREE.BackSide,\n      vertexShader: `\n        varying vec3 vDir;\n        void main() {\n          vDir = normalize(position);\n          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n        }\n      `,\n      fragmentShader: `\n        varying vec3 vDir;\n        void main() {\n          float y = vDir.y;\n          // Crisp azure zenith, bright horizon, sunlit snow ground bounce below\n          vec3 sky = mix(vec3(0.84, 0.92, 1.0), vec3(0.11, 0.34, 0.68), smoothstep(0.0, 0.85, max(0.0, y)));\n          vec3 snowBounce = mix(vec3(0.85, 0.92, 0.99), vec3(0.55, 0.68, 0.82), smoothstep(0.0, -0.7, min(0.0, y)));\n          vec3 col = y >= 0.0 ? sky : snowBounce;\n          float sun = max(dot(normalize(vDir), normalize(vec3(0.46, 0.44, -0.78))), 0.0);\n          col += vec3(1.8, 1.65, 1.35) * pow(sun, 24.0);\n          gl_FragColor = vec4(col, 1.0);\n        }\n      `\n    });\n    envScene.add(new THREE.Mesh(skyGeo, skyMat));\n\n    const envRT = pmrem.fromScene(envScene, 0.035);\n    this.scene.environment = envRT.texture;\n    skyGeo.dispose();\n    skyMat.dispose();\n    pmrem.dispose();\n  }\n\n  createSunGlowSprite() {\n    const size = 256;\n    const canvas = document.createElement('canvas');\n    canvas.width = size;\n    canvas.height = size;\n    const ctx = canvas.getContext('2d');\n    const grad = ctx.createRadialGradient(128, 128, 4, 128, 128, 126);\n    grad.addColorStop(0, 'rgba(255, 252, 240, 0.85)');\n    grad.addColorStop(0.22, 'rgba(255, 240, 200, 0.36)');\n    grad.addColorStop(0.55, 'rgba(180, 222, 255, 0.10)');\n    grad.addColorStop(1, 'rgba(180, 222, 255, 0)');\n    ctx.fillStyle = grad;\n    ctx.fillRect(0, 0, size, size);\n\n    const tex = new THREE.CanvasTexture(canvas);\n    const mat = new THREE.SpriteMaterial({\n      map: tex,\n      transparent: true,\n      blending: THREE.AdditiveBlending,\n      depthWrite: false,\n      depthTest: true\n    });\n    const sprite = new THREE.Sprite(mat);\n    sprite.scale.set(160, 160, 1);\n    return sprite;\n  }\n\n  initRendererAndScene() {\n    this.renderer = new THREE.WebGLRenderer({\n      canvas: this.canvas,\n      antialias: true,\n      powerPreference: 'high-performance'\n    });\n    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));\n    this.renderer.setSize(window.innerWidth, window.innerHeight);\n    this.renderer.shadowMap.enabled = true;\n    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;\n    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;\n    this.renderer.toneMappingExposure = 1.06;\n\n    this.scene = new THREE.Scene();\n    this.scene.fog = new THREE.FogExp2('#dceeff', 0.0024);\n\n    this.createAlpineEnvMap();\n\n    this.camera = new THREE.PerspectiveCamera(\n      64,\n      window.innerWidth / window.innerHeight,\n      0.3,\n      980\n    );\n\n    // Crisp alpine lighting: warm mountain sun + cool glacial sky hemisphere fill + IBL bounce\n    this.hemiLight = new THREE.HemisphereLight('#92cbff', '#bfd9f2', 0.95);\n    this.scene.add(this.hemiLight);\n\n    this.sunLight = new THREE.DirectionalLight('#fff8eb', 2.45);\n    this.sunLight.castShadow = true;\n    this.sunLight.shadow.mapSize.width = 2048;\n    this.sunLight.shadow.mapSize.height = 2048;\n    this.sunLight.shadow.camera.near = 5;\n    this.sunLight.shadow.camera.far = 220;\n    const d = 64;\n    this.sunLight.shadow.camera.left = -d;\n    this.sunLight.shadow.camera.right = d;\n    this.sunLight.shadow.camera.top = d;\n    this.sunLight.shadow.camera.bottom = -d;\n    this.sunLight.shadow.bias = -0.00035;\n    this.sunLight.shadow.normalBias = 0.045;\n    this.sunLight.shadow.radius = 2.6;\n    this.scene.add(this.sunLight);\n    this.scene.add(this.sunLight.target);\n\n    // Cool alpine bounce rim light from uphill snow\n    this.rimLight = new THREE.DirectionalLight('#8ac7ff', 0.42);\n    this.rimLight.position.set(-40, 30, 50);\n    this.scene.add(this.rimLight);\n\n    // Subtle atmospheric sun halo\n    this.sunSprite = this.createSunGlowSprite();\n    this.scene.add(this.sunSprite);\n\n    // Post-processing: crisp alpine sun-glare bloom + ACES Filmic OutputPass\n    this.composer = new EffectComposer(this.renderer);\n    this.composer.addPass(new RenderPass(this.scene, this.camera));\n    this.bloomPass = new UnrealBloomPass(\n      new THREE.Vector2(window.innerWidth, window.innerHeight),\n      0.18, // subtle cinematic sun bloom strength\n      0.52, // soft radius\n      0.92  // high threshold so only sunlit highlights, glints & beacons bloom\n    );\n    this.composer.addPass(this.bloomPass);\n    this.composer.addPass(new OutputPass());\n  }\n\n  resetRunState() {\n    this.world.resetAllChunks();\n    // Force full terrain rebuild around z = 0\n    for (const chunk of this.terrain.chunks) {\n      chunk.index = -9999;\n    }\n\n    const startZ = -4;\n    const startX = getCenterX(startZ);\n    const startY = getTerrainHeight(startX, startZ);\n\n    this.p = {\n      x: startX,\n      y: startY,\n      z: startZ,\n      vx: 0,\n      vy: 0,\n      vz: -15,\n      speed: 15,\n      heading: 0,\n      carveAngle: 0,\n      crouch: 0,\n      braking: false,\n      grounded: true,\n      airTime: 0,\n      spinAngle: 0,\n      flipAngle: 0,\n      totalSpin: 0,\n      totalFlip: 0,\n      grabbing: false,\n      grabTime: 0,\n      onRamp: false,\n      lastRampBoost: 0,\n      landingSquash: 0,\n      speedSurgeTimer: 0,\n      lives: 3,\n      maxLives: 3,\n      invulnTimer: 0,\n      gatesTowardHeal: 0,\n      crashed: false,\n      crashTime: 0,\n      crashReason: ''\n    };\n\n    this.score = 0;\n    this.distance = 0;\n    this.altitudeDrop = 0;\n    this.startY = startY;\n    this.topSpeedKmh = 0;\n    this.combo = 1;\n    this.comboTimer = 0;\n    this.tricksLanded = 0;\n    this.gatesPassed = 0;\n    this.currentZoneId = 1;\n    this.lastFeatureId = null;\n    this.featureCooldown = 0;\n    this.smoothedSlopeDeg = 26;\n    this.camBankRoll = 0;\n    this.shakeTime = 0;\n    this.shakeStrength = 0;\n    this.menuOrbitTime = 0;\n\n    // Populate initial chunks immediately so summit & steep slope are visible in menu!\n    this.terrain.update(this.p.z, (newIdx, oldIdx) => {\n      this.world.onChunkRecycled(newIdx, oldIdx);\n    });\n    this.terrain.updateAtmosphere(0, this.scene.fog, this.sunLight, this.hemiLight);\n\n    // Position rider cleanly on start slope\n    const normal = getTerrainNormal(this.p.x, this.p.z);\n    this.rider.updateVisuals(0.016, {\n      ...this.p,\n      surfaceNormal: normal\n    });\n\n    const initCamZ = startZ + 10;\n    const initCamY = Math.max(startY + 7.2, getTerrainHeight(startX, initCamZ) + 3.8);\n    this.camPos = new THREE.Vector3(startX, initCamY, initCamZ);\n    this.camLook = new THREE.Vector3(startX, startY - 12, startZ - 26);\n\n    this.emitHudUpdate(true);\n  }\n\n  startGame() {\n    this.audio.unlock();\n    if (this.state === 'crashed' || this.state === 'paused') {\n      this.resetRunState();\n    }\n    this.state = 'playing';\n    this.ui.onStateChange(this.state);\n    this.ui.onZoneBanner(getMountainZone(0));\n  }\n\n  restartGame() {\n    this.audio.unlock();\n    this.resetRunState();\n    this.state = 'playing';\n    this.ui.onStateChange(this.state);\n    this.ui.onZoneBanner(getMountainZone(0));\n  }\n\n  togglePause() {\n    if (this.state === 'playing') {\n      this.state = 'paused';\n      this.audio.updateContinuous(0, 0, false, false, false);\n      this.ui.onStateChange(this.state);\n    } else if (this.state === 'paused') {\n      this.state = 'playing';\n      this.clock.getDelta(); // flush dt\n      this.ui.onStateChange(this.state);\n    }\n  }\n\n  cycleCamera() {\n    this.cameraMode = (this.cameraMode + 1) % 3;\n    const dict = t();\n    this.ui.onNotice(dict.cameraNotice(dict.cameraModes[this.cameraMode]));\n  }\n\n  toggleMute() {\n    const nextMuted = this.audio.enabled;\n    this.audio.setMuted(nextMuted);\n    return nextMuted;\n  }\n\n  setTouchControl(name, pressed) {\n    if (name === 'jump' && pressed && !this.touchInput.jump) {\n      this.jumpBuffer = 0.16;\n    }\n    this.touchInput[name] = pressed;\n  }\n\n  bindEvents() {\n    window.addEventListener('resize', () => {\n      this.camera.aspect = window.innerWidth / window.innerHeight;\n      this.camera.updateProjectionMatrix();\n      this.renderer.setSize(window.innerWidth, window.innerHeight);\n      if (this.composer) {\n        this.composer.setSize(window.innerWidth, window.innerHeight);\n      }\n      if (this.bloomPass) {\n        this.bloomPass.setSize(window.innerWidth, window.innerHeight);\n      }\n    });\n\n    window.addEventListener('keydown', (e) => {\n      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {\n        e.preventDefault();\n      }\n      if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = true;\n      if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = true;\n      if (e.code === 'ArrowUp' || e.code === 'KeyW') this.keys.up = true;\n      if (e.code === 'ArrowDown' || e.code === 'KeyS') this.keys.down = true;\n      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') {\n        this.keys.grab = true;\n      }\n\n      if (e.code === 'Space') {\n        if (!this.keys.jump) {\n          this.jumpBuffer = 0.16;\n        }\n        this.keys.jump = true;\n        if (this.state === 'menu') {\n          this.startGame();\n        } else if (this.state === 'crashed' && this.p.crashTime > 0.45) {\n          this.restartGame();\n        }\n      }\n\n      if (e.code === 'KeyR' && (this.state === 'playing' || this.state === 'crashed' || this.state === 'paused')) {\n        this.restartGame();\n      }\n      if ((e.code === 'Escape' || e.code === 'KeyP') && (this.state === 'playing' || this.state === 'paused')) {\n        this.togglePause();\n      }\n      if (e.code === 'KeyC' && this.state === 'playing') {\n        this.cycleCamera();\n      }\n    });\n\n    window.addEventListener('keyup', (e) => {\n      if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = false;\n      if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = false;\n      if (e.code === 'ArrowUp' || e.code === 'KeyW') this.keys.up = false;\n      if (e.code === 'ArrowDown' || e.code === 'KeyS') this.keys.down = false;\n      if (e.code === 'Space') this.keys.jump = false;\n      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') {\n        this.keys.grab = false;\n      }\n    });\n  }\n\n  getActiveInputs() {\n    return {\n      left: this.keys.left || this.touchInput.left,\n      right: this.keys.right || this.touchInput.right,\n      up: this.keys.up || this.touchInput.tuck,\n      down: this.keys.down,\n      jump: this.keys.jump || this.touchInput.jump,\n      grab: this.keys.grab || this.touchInput.grab\n    };\n  }\n\n  triggerCrash(reason) {\n    if (this.p.crashed) return;\n    this.p.crashed = true;\n    this.p.crashTime = 0;\n    this.p.crashReason = reason;\n    this.state = 'crashed';\n\n    this.shakeTime = 0.42;\n    this.shakeStrength = 0.9;\n    this.audio.playCrash();\n    this.audio.updateContinuous(0, 0, false, false, false);\n\n    // Big snow explosion burst on crash\n    this.world.emitSpray(this.p.x, this.p.y + 0.4, this.p.z, 0, 5.5, -2, 34, 4.2);\n\n    const finalScore = Math.floor(this.score);\n    const isNewBest = finalScore > this.bestScore;\n    if (isNewBest) {\n      this.bestScore = finalScore;\n      localStorage.setItem(STORAGE_KEY_BEST, String(this.bestScore));\n    }\n\n    this.ui.onCrash({\n      reason,\n      score: finalScore,\n      bestScore: this.bestScore,\n      isNewBest,\n      distance: Math.floor(this.distance),\n      altitudeDrop: Math.floor(this.altitudeDrop),\n      topSpeedKmh: Math.round(this.topSpeedKmh),\n      tricksLanded: this.tricksLanded,\n      gatesPassed: this.gatesPassed\n    });\n    this.ui.onStateChange(this.state);\n  }\n\n  addComboPoints(points, label) {\n    const awarded = Math.round(points * this.combo);\n    this.score += awarded;\n    this.combo = Math.min(8, this.combo + 1);\n    this.comboTimer = 5.2;\n    this.ui.onTrickPopup(label, awarded, this.combo);\n  }\n\n  updatePhysics(dt) {\n    const p = this.p;\n    const inp = this.getActiveInputs();\n    const steerInput = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);\n\n    if (this.jumpBuffer > 0) this.jumpBuffer -= dt;\n    if (p.landingSquash > 0) p.landingSquash = Math.max(0, p.landingSquash - dt * 3.4);\n    if (p.speedSurgeTimer > 0) p.speedSurgeTimer = Math.max(0, p.speedSurgeTimer - dt);\n    if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);\n    if (this.comboTimer > 0) {\n      this.comboTimer -= dt;\n      if (this.comboTimer <= 0) {\n        this.combo = 1;\n      }\n    }\n\n    const baseTerrainY = getTerrainHeight(p.x, p.z);\n    const rampInfo = this.world.getRampLiftAt(p.x, p.z);\n    const surfaceY = baseTerrainY + (rampInfo ? rampInfo.lift : 0);\n    const normal = getTerrainNormal(p.x, p.z);\n\n    // Steep slope gravity along downhill (-Z) and cross-slope (X)\n    const gravity = 31.0;\n\n    if (p.grounded) {\n      // Smooth carving angle & heading\n      const targetCarve = steerInput;\n      p.carveAngle += (targetCarve - p.carveAngle) * Math.min(1, dt * 10.5);\n\n      const turnRate = 2.05 * (inp.down ? 1.25 : 1.0);\n      p.heading = THREE.MathUtils.clamp(\n        p.heading - steerInput * turnRate * dt,\n        -0.88,\n        0.88\n      );\n      // Natural gentle self-centering down the fall line when no key pressed\n      if (steerInput === 0) {\n        p.heading *= Math.pow(0.28, dt);\n      }\n\n      // Crouch tuck vs braking\n      const targetCrouch = inp.up && !inp.down ? 1 : 0;\n      p.crouch += (targetCrouch - p.crouch) * Math.min(1, dt * 9);\n      p.braking = inp.down;\n\n      // Downhill slope acceleration: steeper slope -> faster acceleration!\n      const downhillSlope = Math.max(0.22, -normal.z);\n      const tuckBoost = 1 + p.crouch * 0.36;\n      const surgeBoost = p.speedSurgeTimer > 0 ? 1.38 : 1.0;\n\n      // Speed along board direction\n      let accel = gravity * downhillSlope * tuckBoost * surgeBoost;\n      // Carving edge drag & braking drag\n      const carveDrag = Math.abs(p.carveAngle) * 4.2;\n      const brakeDrag = p.braking ? 23.0 : 0;\n      const aeroDrag = 0.0088 * (1 - p.crouch * 0.34) * p.speed * p.speed;\n\n      p.speed += (accel - carveDrag - brakeDrag - aeroDrag) * dt;\n      const maxSpeed = (p.speedSurgeTimer > 0 ? 48 : 37 + p.crouch * 8.5) + Math.min(8, this.distance * 0.003);\n      p.speed = THREE.MathUtils.clamp(p.speed, 9.5, maxSpeed);\n\n      // Velocity components from heading + natural banking pull from sloped canyon walls & S-curves\n      const curveFlow = -getCenterSlopeX(p.z) * p.speed * 0.42;\n      const targetVx = -Math.sin(p.heading) * p.speed + normal.x * 20.0 + curveFlow;\n      const targetVz = -Math.cos(p.heading) * p.speed;\n\n      p.vx += (targetVx - p.vx) * Math.min(1, dt * 7.5);\n      p.vz += (targetVz - p.vz) * Math.min(1, dt * 8.5);\n\n      // Dynamic half-pipe canyon guardrail adapted to tight chutes vs wide bowls\n      const cx = getCenterX(p.z);\n      const halfW = getValleyHalfWidth(p.z);\n      const dxCenter = p.x - cx;\n      const softLimit = halfW + 7.5;\n      if (Math.abs(dxCenter) > softLimit) {\n        const pushBack = -Math.sign(dxCenter) * (Math.abs(dxCenter) - softLimit) * 24;\n        p.vx += pushBack * dt;\n      }\n\n      const prevY = p.y;\n      p.x += p.vx * dt;\n      p.z += p.vz * dt;\n\n      const nextBaseY = getTerrainHeight(p.x, p.z);\n      const nextRamp = this.world.getRampLiftAt(p.x, p.z);\n      const nextSurfaceY = nextBaseY + (nextRamp ? nextRamp.lift : 0);\n\n      // Check if we just launched off a jump ramp lip!\n      if (p.onRamp && !nextRamp && p.lastRampBoost > 0.08) {\n        const forwardSpd = Math.hypot(p.vx, p.vz);\n        p.grounded = false;\n        p.vy = Math.min(12.5, Math.max(7.2, forwardSpd * p.lastRampBoost * 0.72 + 3.6));\n        p.airTime = 0;\n        p.spinAngle = 0;\n        p.flipAngle = 0;\n        p.totalSpin = 0;\n        p.totalFlip = 0;\n        p.grabTime = 0;\n        p.onRamp = false;\n        p.lastRampBoost = 0;\n        this.audio.playJump(true);\n        this.world.emitSpray(p.x, p.y, p.z, p.vx * 0.2, 2.5, p.vz * 0.2, 16, 2.5);\n      } else if (this.jumpBuffer > 0) {\n        // Player Ollie jump! Extra massive pop if jumping right off a ramp!\n        this.jumpBuffer = 0;\n        p.grounded = false;\n        const rampExtra = nextRamp ? 6.5 + nextRamp.launchSlope * p.speed * 0.65 : 0;\n        p.vy = 10.6 + p.speed * 0.14 + rampExtra;\n        p.y = nextSurfaceY + 0.15;\n        p.airTime = 0;\n        p.spinAngle = 0;\n        p.flipAngle = 0;\n        p.totalSpin = 0;\n        p.totalFlip = 0;\n        p.grabTime = 0;\n        p.onRamp = false;\n        this.audio.playJump(Boolean(nextRamp));\n        this.world.emitSpray(p.x, p.y, p.z, p.vx * 0.2, 2.2, p.vz * 0.2, 12, 2.0);\n      } else {\n        // Natural crest airtime only on extreme high-speed drops (keeps board planted in steep powder for crisp carving!)\n        const slopeFollowVy = (nextSurfaceY - prevY) / dt;\n        const expectedDrop = p.vy - gravity * dt;\n        if (slopeFollowVy < expectedDrop - 20.0 && p.speed > 34 && !nextRamp) {\n          p.grounded = false;\n          p.vy = expectedDrop;\n          p.airTime = 0;\n          p.spinAngle = 0;\n          p.flipAngle = 0;\n          p.totalSpin = 0;\n          p.totalFlip = 0;\n          p.grabTime = 0;\n        } else {\n          p.y = nextSurfaceY;\n          p.vy = slopeFollowVy;\n          p.onRamp = Boolean(nextRamp);\n          if (nextRamp) {\n            p.lastRampBoost = nextRamp.launchSlope;\n          }\n        }\n      }\n\n      // Emit dynamic powder spray proportional to carving & braking\n      const sprayIntensity = Math.abs(p.carveAngle) * (p.speed / 24) + (p.braking ? 1.5 : 0);\n      if (p.grounded && sprayIntensity > 0.25 && Math.random() < Math.min(0.95, sprayIntensity * 0.7)) {\n        const sideDir = p.carveAngle >= 0 ? -1 : 1;\n        this.world.emitSpray(\n          p.x + sideDir * 0.35,\n          p.y + 0.08,\n          p.z + 0.4,\n          p.vx * 0.35 + sideDir * (2.5 + sprayIntensity * 2.2),\n          1.2 + sprayIntensity * 1.6,\n          p.vz * 0.35 + 2.0,\n          p.braking ? 4 : 2,\n          1.2\n        );\n      }\n    } else {\n      // ---- AIRBORNE PHYSICS & MID-AIR TRICKS ----\n      p.airTime += dt;\n      p.vy -= 34.0 * dt;\n\n      // Subtle mid-air drift control so rider can line up landings cleanly\n      p.vx += steerInput * 6.5 * dt;\n      p.x += p.vx * dt;\n      p.y += p.vy * dt;\n      p.z += p.vz * dt;\n\n      // Dynamic valley boundary even in mid-air\n      const cx = getCenterX(p.z);\n      const airLimit = getValleyHalfWidth(p.z) + 12;\n      if (Math.abs(p.x - cx) > airLimit) {\n        p.x = cx + Math.sign(p.x - cx) * airLimit;\n        p.vx *= -0.35;\n      }\n\n      // Mid-air Spin (A/D) & Flip (W/S) & Grab (Shift/E)\n      if (steerInput !== 0) {\n        const spinDelta = -steerInput * 5.6 * dt;\n        p.spinAngle += spinDelta;\n        p.totalSpin += Math.abs(spinDelta);\n      }\n      const flipInput = (inp.up ? 1 : 0) - (inp.down ? 1 : 0);\n      if (flipInput !== 0) {\n        const flipDelta = -flipInput * 4.9 * dt;\n        p.flipAngle += flipDelta;\n        p.totalFlip += Math.abs(flipDelta);\n      } else {\n        // Gentle auto-leveling assist when player releases W/S in mid-air so flips land cleanly!\n        const nearestUpright = Math.round(p.flipAngle / (Math.PI * 2)) * Math.PI * 2;\n        p.flipAngle += (nearestUpright - p.flipAngle) * Math.min(1, dt * 6.5);\n      }\n      p.grabbing = inp.grab;\n      if (p.grabbing) {\n        p.grabTime += dt;\n      }\n\n      // Check landing against terrain + ramps\n      const landBaseY = getTerrainHeight(p.x, p.z);\n      const landRamp = this.world.getRampLiftAt(p.x, p.z);\n      const landSurfaceY = landBaseY + (landRamp ? landRamp.lift : 0);\n\n      if (p.y <= landSurfaceY) {\n        p.y = landSurfaceY;\n        p.grounded = true;\n        p.grabbing = false;\n\n        // Evaluate flip orientation: 0 rad = upright, PI rad = upside-down\n        const uprightError = Math.abs(((p.flipAngle % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI);\n\n        if (p.airTime > 0.45 && uprightError > 1.55) {\n          // Soft tumble recovery: brief slowdown & snow splash, zero life lost!\n          p.landingSquash = 1.0;\n          p.speed = Math.max(11, p.speed * 0.72);\n          p.vx *= 0.72;\n          p.vz *= 0.72;\n          this.combo = 1;\n          this.comboTimer = 0;\n          this.shakeTime = 0.2;\n          this.shakeStrength = 0.3;\n          this.audio.playLanding(1.0);\n          this.world.emitSpray(p.x, p.y, p.z, 0, 3.6, 0, 24, 3.2);\n          this.ui.onNotice(t().events.roughLanding);\n        } else {\n          // Clean landing! Award trick combos!\n          p.landingSquash = Math.min(1, 0.45 + p.airTime * 0.45);\n          this.audio.playLanding(p.airTime);\n          this.world.emitSpray(p.x, p.y, p.z, 0, 2.8, 0, 18, 2.8);\n\n          if (p.airTime > 0.85) {\n            this.shakeTime = 0.16;\n            this.shakeStrength = 0.24;\n          }\n\n          this.evaluateAirTricks();\n        }\n\n        p.spinAngle = 0;\n        p.flipAngle = 0;\n        p.totalSpin = 0;\n        p.totalFlip = 0;\n        p.grabTime = 0;\n        p.airTime = 0;\n        p.speed = Math.hypot(p.vx, p.vz);\n      }\n    }\n\n    // Update continuous distance, altitude drop, passive carving score & zone transition\n    const newDist = Math.max(this.distance, -p.z - 4);\n    const dDist = newDist - this.distance;\n    this.distance = newDist;\n    this.score += dDist * (1.2 + (p.speed / 30)) * (1 + (this.combo - 1) * 0.15);\n    this.altitudeDrop = Math.max(this.altitudeDrop, this.startY - p.y);\n\n    const kmh = Math.hypot(p.vx, p.vz) * 3.2;\n    if (kmh > this.topSpeedKmh) this.topSpeedKmh = kmh;\n\n    // Live slope steepness smoothing + dynamic alpine landmark callouts!\n    const rawSlopeDeg = getLocalSlopeDegrees(p.x, p.z);\n    this.smoothedSlopeDeg += (rawSlopeDeg - this.smoothedSlopeDeg) * Math.min(1, dt * 4.5);\n\n    if (this.featureCooldown > 0) this.featureCooldown -= dt;\n    const feature = getTerrainFeature(p.z);\n    if (feature && feature.id !== this.lastFeatureId && this.featureCooldown <= 0) {\n      this.lastFeatureId = feature.id;\n      this.featureCooldown = 5.5;\n      this.ui.onNotice(t().features[feature.id] || `${feature.title} · ${feature.sub}`);\n    } else if (!feature) {\n      this.lastFeatureId = null;\n    }\n\n    // Check zone milestone transition (also restores 1 lost shield life!)\n    const zone = getMountainZone(this.distance);\n    if (zone.id !== this.currentZoneId) {\n      this.currentZoneId = zone.id;\n      this.ui.onZoneBanner(zone);\n      this.audio.playGatePass();\n      if (p.lives < p.maxLives) {\n        p.lives += 1;\n        this.ui.onNotice(t().events.zoneHeal);\n      }\n    }\n\n    // Check slalom speed gates & obstacles\n    this.checkGatesAndObstacles();\n\n    // Update snow carve trail ribbon\n    this.world.addTrailPoint(p.x, p.y, p.z, p.grounded, p.braking ? 0.68 : 0.44);\n\n    // Update continuous Web Audio\n    this.audio.updateContinuous(\n      p.speed,\n      Math.abs(p.carveAngle),\n      p.grounded,\n      p.braking,\n      true\n    );\n  }\n\n  evaluateAirTricks() {\n    const p = this.p;\n    const tr = t().tricks;\n    const labels = [];\n    let trickPts = 0;\n\n    // Spins (180° increments, forgiving threshold)\n    const spinDeg = Math.floor((p.totalSpin * 180) / Math.PI / 150) * 180;\n    if (spinDeg >= 180) {\n      labels.push(tr.spin(spinDeg));\n      trickPts += (spinDeg / 180) * 180;\n    }\n\n    // Flips\n    const flipCount = Math.floor((p.totalFlip + 0.85) / (Math.PI * 2));\n    if (flipCount >= 1) {\n      const flipName = p.flipAngle > 0 ? tr.backflip : tr.frontflip;\n      labels.push(flipCount > 1 ? `${tr.doublePrefix}${flipName}` : flipName);\n      trickPts += flipCount * 420;\n    }\n\n    // Indy Grab\n    if (p.grabTime >= 0.28) {\n      labels.push(tr.indyGrab);\n      trickPts += Math.round(220 + p.grabTime * 200);\n    }\n\n    // Big Air bonus\n    if (p.airTime >= 1.15) {\n      labels.push(tr.bigAir);\n      trickPts += Math.round(p.airTime * 160);\n    }\n\n    if (trickPts > 0) {\n      this.tricksLanded += 1;\n      this.audio.playTrickChime(this.combo);\n      this.addComboPoints(trickPts, labels.join(' + '));\n    }\n  }\n\n  handleObstacleBump(ob, dx) {\n    const p = this.p;\n    ob.hit = true;\n\n    if (p.lives > 1) {\n      // Forgiving glancing bump: lose 1 shield life, deflect cleanly past obstacle & grant 2.4s invulnerability!\n      p.lives -= 1;\n      p.invulnTimer = 2.4;\n      const pushDir = dx >= 0 ? 1 : -1;\n      p.x += pushDir * 1.45;\n      p.vx = pushDir * Math.max(9.5, Math.abs(p.vx) + 5.5);\n      p.speed = Math.max(12, p.speed * 0.68);\n      p.vz = -Math.max(11, Math.abs(p.vz) * 0.72);\n      this.combo = 1;\n      this.comboTimer = 0;\n\n      this.shakeTime = 0.28;\n      this.shakeStrength = 0.55;\n      this.audio.playLanding(1.1);\n      this.world.emitSpray(p.x, p.y + 0.5, p.z, pushDir * 3.5, 4.2, -1.5, 24, 3.2);\n      this.ui.onNotice(t().events.bumpAbsorb(p.lives));\n      return;\n    }\n\n    p.lives = 0;\n    const label = ob.type === 'tree' ? t().events.crashTree : t().events.crashRock;\n    this.triggerCrash(label);\n  }\n\n  checkGatesAndObstacles() {\n    const p = this.p;\n\n    // 1. Slalom speed gates (passing 3 gates also regenerates 1 lost shield life!)\n    for (let i = 0; i < this.world.gates.length; i++) {\n      const g = this.world.gates[i];\n      if (g.passed) continue;\n      if (p.z <= g.z + 1.5 && p.z >= g.z - 5.0) {\n        if (Math.abs(p.x - g.x) <= g.width * 0.62) {\n          g.passed = true;\n          this.gatesPassed += 1;\n          p.speedSurgeTimer = 2.1;\n          p.speed = Math.min(48, p.speed + 6.0);\n          this.audio.playGatePass();\n          this.addComboPoints(260, t().events.speedGate);\n\n          if (p.lives < p.maxLives) {\n            p.gatesTowardHeal += 1;\n            if (p.gatesTowardHeal >= 3) {\n              p.gatesTowardHeal = 0;\n              p.lives += 1;\n              this.ui.onNotice(t().events.gateHeal);\n            }\n          }\n\n          const beam = g.group.userData.beam;\n          if (beam) {\n            beam.material.color.set('#facc15');\n            beam.material.opacity = 0.85;\n          }\n          this.world.emitSpray(p.x, p.y + 0.5, p.z, 0, 3.5, -4, 14, 2.6);\n        }\n      }\n    }\n\n    // 2. Obstacles (very forgiving trunk/core hitboxes + branch-brush snow shower!)\n    for (let i = 0; i < this.world.obstacles.length; i++) {\n      const ob = this.world.obstacles[i];\n      if (ob.hit) continue;\n      const dz = p.z - ob.z;\n      if (Math.abs(dz) > 6) continue;\n      const dx = p.x - ob.x;\n      const dist2d = Math.hypot(dx, dz);\n\n      // Easy jump clearance over boulders & trees\n      const clearanceY = ob.type === 'rock' ? ob.y + 1.85 : ob.y + 4.8;\n      if (p.y > clearanceY) continue;\n\n      // Tight core collision hitbox (only dead-center trunk or rock core counts as a hit!)\n      const coreRadius = ob.type === 'tree'\n        ? ob.radius * 0.52 + 0.25\n        : ob.radius * 0.66 + 0.25;\n\n      if (dist2d < coreRadius) {\n        if (p.invulnTimer > 0) {\n          // Protected during invulnerability window: harmlessly deflect with snow puff\n          ob.hit = true;\n          const pushDir = dx >= 0 ? 1 : -1;\n          p.x += pushDir * 0.85;\n          this.world.emitSpray(p.x, p.y + 0.5, p.z, pushDir * 2.5, 3.0, -1, 12, 2.2);\n          continue;\n        }\n        this.handleObstacleBump(ob, dx);\n        if (p.crashed) return;\n        continue;\n      }\n\n      // Brushing outer pine boughs or grazing a rock kicks up fun snow & awards near-miss bonus!\n      if (!ob.nearMissed && dz < -0.3 && dist2d < ob.radius + 2.4 && p.speed > 13) {\n        ob.nearMissed = true;\n        if (ob.type === 'tree' && dist2d < ob.radius + 0.7) {\n          this.world.emitSpray(ob.x, p.y + 1.2, ob.z, 0, 2.4, 0, 10, 2.0);\n        }\n        this.addComboPoints(140, t().events.nearMiss);\n      }\n    }\n  }\n\n  updateCamera(dt) {\n    const p = this.p;\n\n    if (this.state === 'menu') {\n      // Sweeping dramatic alpine summit hero shot showing rider & steep mountainside drop ahead!\n      this.menuOrbitTime += dt;\n      const swayX = Math.sin(this.menuOrbitTime * 0.35) * 4.2;\n      const mx = p.x + 5.2 + swayX;\n      const mz = p.z + 9.2;\n      const menuTerrainY = getTerrainHeight(mx, mz);\n      const my = Math.max(p.y + 6.4, menuTerrainY + 3.6);\n\n      const targetPos = new THREE.Vector3(mx, my, mz);\n      const targetLook = new THREE.Vector3(p.x - swayX * 0.25, p.y - 10.5, p.z - 32);\n\n      this.camPos.lerp(targetPos, Math.min(1, dt * 3));\n      this.camLook.lerp(targetLook, Math.min(1, dt * 3));\n      const clampedY = Math.max(this.camPos.y, getTerrainHeight(this.camPos.x, this.camPos.z) + 2.6);\n      this.camPos.y = clampedY;\n\n      this.camera.position.copy(this.camPos);\n      this.camera.lookAt(this.camLook);\n      this.camera.fov += (62 - this.camera.fov) * Math.min(1, dt * 4);\n      this.camera.updateProjectionMatrix();\n      return;\n    }\n\n    // Dynamic chase camera presets tuned for steep downhill slopes (always clearing uphill terrain behind rider)\n    const presets = [\n      // 0: Close immersive Chase View (tight behind rider with snappy Z follow even at 140 km/h)\n      { distBack: 4.4, height: 2.95, clearance: 1.9, lookAhead: 20, speedPull: 0.45, airPull: 0.45, lerpZ: 18, baseFov: 60 },\n      // 1: Low-Angle Action View (ultra-low board-level adrenaline view)\n      { distBack: 3.5, height: 1.95, clearance: 1.4, lookAhead: 17, speedPull: 0.35, airPull: 0.35, lerpZ: 20, baseFov: 64 },\n      // 2: Wide Alpine Panorama View\n      { distBack: 11.2, height: 8.8, clearance: 4.6, lookAhead: 32, speedPull: 1.2, airPull: 0.9, lerpZ: 10, baseFov: 62 }\n    ];\n    const cfg = presets[this.cameraMode];\n\n    const airPull = p.grounded ? 0 : Math.min(3.2, p.airTime * 1.9);\n    const speedRatio = Math.min(1.2, Math.max(0, (p.speed - 12) / 28));\n\n    const tx = p.x + p.carveAngle * (this.cameraMode === 2 ? 2.1 : 1.15);\n    const tz = p.z + cfg.distBack + airPull * cfg.airPull + speedRatio * cfg.speedPull;\n    const camTerrainY = getTerrainHeight(tx, tz);\n    const ty = Math.max(\n      p.y + cfg.height + airPull * 0.45,\n      camTerrainY + cfg.clearance\n    );\n\n    const aheadZ = p.z - cfg.lookAhead;\n    const aheadX = p.x - Math.sin(p.heading) * (this.cameraMode === 2 ? 6.5 : 4.2);\n    const aheadTerrainY = getTerrainHeight(aheadX, aheadZ);\n    // Keep the rider heroically framed in lower-center with open alpine horizon ahead\n    const groundedLookY = Math.max(aheadTerrainY + 2.8, p.y - (this.cameraMode === 2 ? 9.5 : 5.2));\n    const lookY = p.grounded ? groundedLookY : THREE.MathUtils.lerp(groundedLookY, p.y - 1.4, 0.76);\n    const targetLook = new THREE.Vector3(aheadX, lookY, aheadZ);\n\n    // Snappy Z tracking keeps close Chase View tightly locked to the snowboarder at high speeds\n    const smoothXY = Math.min(1, dt * 9.5);\n    const smoothZ = Math.min(1, dt * cfg.lerpZ);\n    this.camPos.x += (tx - this.camPos.x) * smoothXY;\n    this.camPos.y += (ty - this.camPos.y) * smoothXY;\n    this.camPos.z += (tz - this.camPos.z) * smoothZ;\n    this.camLook.lerp(targetLook, Math.min(1, dt * 11.0));\n\n    // Hard guarantee camera NEVER dips underneath steep uphill snow surface\n    const minSafeCamY = getTerrainHeight(this.camPos.x, this.camPos.z) + Math.max(1.25, cfg.clearance * 0.72);\n    if (this.camPos.y < minSafeCamY) {\n      this.camPos.y = minSafeCamY;\n    }\n\n    // Apply subtle impact / landing camera shake\n    const finalPos = this.camPos.clone();\n    if (this.shakeTime > 0) {\n      this.shakeTime = Math.max(0, this.shakeTime - dt);\n      const amp = this.shakeStrength * (this.shakeTime / 0.42);\n      finalPos.x += (Math.random() - 0.5) * amp;\n      finalPos.y += (Math.random() - 0.5) * amp;\n      finalPos.y = Math.max(finalPos.y, minSafeCamY - 0.35);\n    }\n\n    this.camera.position.copy(finalPos);\n    this.camera.lookAt(this.camLook);\n\n    // Subtle dynamic camera bank roll into carves & sweeping alpine canyon curves\n    const targetRoll = -p.carveAngle * 0.048;\n    this.camBankRoll += (targetRoll - this.camBankRoll) * Math.min(1, dt * 6.5);\n    this.camera.rotateZ(this.camBankRoll);\n\n    // Speed & steep-plunge linked dynamic FOV!\n    const plungeFov = Math.max(0, (this.smoothedSlopeDeg - 32) * 0.42);\n    const targetFov = cfg.baseFov + speedRatio * 15 + plungeFov + (p.speedSurgeTimer > 0 ? 4.5 : 0);\n    this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 5.5);\n    this.camera.updateProjectionMatrix();\n  }\n\n  updateLighting() {\n    const p = this.p;\n    const sunDir = this.terrain.sunDirUniform.value;\n    // Keep crisp sun shadow frustum aligned with the dynamic solar direction\n    this.sunLight.position.set(\n      p.x + sunDir.x * 105,\n      p.y + Math.max(48, sunDir.y * 125),\n      p.z + sunDir.z * 105 - 16\n    );\n    this.sunLight.target.position.set(p.x, p.y - 8, p.z - 22);\n    this.sunLight.target.updateMatrixWorld();\n\n    if (this.sunSprite) {\n      this.sunSprite.position.set(\n        p.x + sunDir.x * 620,\n        p.y + sunDir.y * 620,\n        p.z + sunDir.z * 620\n      );\n    }\n  }\n\n  emitHudUpdate(force = false) {\n    const p = this.p;\n    const kmh = Math.round(Math.hypot(p.vx, p.vz) * 3.2);\n    const zone = getMountainZone(this.distance);\n\n    this.ui.onHudUpdate({\n      speedKmh: this.state === 'menu' ? 0 : kmh,\n      distance: Math.floor(this.distance),\n      altitudeDrop: Math.floor(this.altitudeDrop),\n      score: Math.floor(this.score),\n      bestScore: Math.max(this.bestScore, Math.floor(this.score)),\n      combo: this.combo,\n      comboProgress: Math.max(0, this.comboTimer / 5.2),\n      lives: p.lives,\n      maxLives: p.maxLives,\n      invulnerable: p.invulnTimer > 0,\n      airborne: !p.grounded,\n      airTime: p.airTime,\n      surge: p.speedSurgeTimer > 0,\n      zoneId: zone.id,\n      zoneName: (t().zones[zone.id] || t().zones[1]).name,\n      steepness: Math.max(12, Math.round(this.smoothedSlopeDeg)),\n      force\n    });\n  }\n\n  animate() {\n    requestAnimationFrame(this.animate);\n    const dt = Math.min(0.05, this.clock.getDelta());\n    this.elapsedTime += dt;\n\n    if (this.state === 'playing') {\n      this.updatePhysics(dt);\n    } else if (this.state === 'crashed') {\n      this.p.crashTime += dt;\n      // Slide gently to a halt in powder after impact\n      this.p.vx *= Math.pow(0.08, dt);\n      this.p.vz *= Math.pow(0.08, dt);\n      this.p.x += this.p.vx * dt;\n      this.p.z += this.p.vz * dt;\n      this.p.y = getTerrainHeight(this.p.x, this.p.z);\n    }\n\n    // Recycle terrain chunks & alpine world smoothly ahead of rider\n    this.terrain.update(this.p.z, (newIdx, oldIdx) => {\n      this.world.onChunkRecycled(newIdx, oldIdx);\n    });\n    this.terrain.updateAtmosphere(\n      this.distance,\n      this.scene.fog,\n      this.sunLight,\n      this.hemiLight,\n      this.elapsedTime\n    );\n    this.world.updateAmbientWorld(this.elapsedTime);\n\n    // Update articulated snowboarder model\n    const normal = getTerrainNormal(this.p.x, this.p.z);\n    this.rider.updateVisuals(dt, {\n      ...this.p,\n      surfaceNormal: normal\n    });\n\n    // Update particles, falling snow, lighting & camera\n    this.world.updateParticles(dt);\n    this.world.updateFallingSnow(dt, this.p);\n    this.updateLighting();\n    this.updateCamera(dt);\n\n    if (this.state === 'playing') {\n      this.emitHudUpdate(false);\n    }\n\n    this.composer.render();\n  }\n}\n","i18n.js":"const STORAGE_KEY_LANG = 'alpine_drop_lang_v1';\n\nexport const TRANSLATIONS = {\n  ko: {\n    pageTitle: 'ALPINE DROP — 3D 설산 스노우보드',\n    heroSubtitle: '눈 덮인 가파른 설산을 가르며 점프와 공중 트릭에 도전하세요.',\n    startBtn: '활강 시작',\n    ctrlMoveKey: 'A / D 또는 ◀ / ▶',\n    ctrlMoveDesc: '설원 카빙 / 공중 스핀',\n    ctrlSpeedKey: 'W / S 또는 ▲ / ▼',\n    ctrlSpeedDesc: '자세 숙여 가속 / 브레이크 / 공중 플립',\n    ctrlJumpKey: 'Space',\n    ctrlJumpDesc: '점프 (점프대 끝에서 누르면 슈퍼 점프)',\n    ctrlGrabKey: 'Shift 또는 E',\n    ctrlGrabDesc: '공중 인디 그랩 보너스',\n    menuBestPrefix: '최고 기록',\n    menuBestSuffix: '점',\n    hudBest: '최고',\n    hudShield: '보호',\n    hudCameraBtn: '시점 (C)',\n    hudSoundOn: '사운드 켜짐',\n    hudSoundOff: '음소거됨',\n    hudPauseBtn: '일시정지',\n    hudAirTrick: '공중 트릭!',\n    hudRun: '활강',\n    hudDrop: '고도 하강',\n    hintCarve: '카빙·스핀',\n    hintTuck: '가속·플립',\n    hintBrake: '브레이크',\n    hintJump: '점프',\n    hintGrab: '그랩',\n    touchJump: '점프',\n    touchGrab: '그랩',\n    pauseTitle: '일시정지',\n    pauseDesc: '숨을 고르고 다시 가파른 설원으로 내려가세요.',\n    resumeBtn: '계속 활강',\n    pauseRestartBtn: '처음부터 다시 (R)',\n    crashTitle: '활강 종료',\n    resultScoreLabel: '최종 점수',\n    resultNewBest: '새 최고 기록 달성!',\n    statDistance: '활강 거리',\n    statDrop: '고도 하강',\n    statSpeed: '최고 속도',\n    statTricks: '성공 트릭',\n    tricksUnit: (n) => `${n}회`,\n    restartBtn: '다시 활강 (Space)',\n    cameraModes: ['체이스 뷰', '액션 뷰', '와이드 뷰'],\n    cameraNotice: (name) => `카메라: ${name}`,\n    zones: {\n      1: { name: '설원 능선', sub: (deg) => `평균 경사 ${deg}°` },\n      2: { name: '가파른 협곡', sub: (deg) => `평균 경사 ${deg}°` },\n      3: { name: '블랙 다이아몬드', sub: (deg) => `평균 경사 ${deg}°` }\n    },\n    features: {\n      'cliff-drop': '절벽 급강하! · 40°+ 급경사 낙하 구간',\n      chute: '빙하 협곡 · 좁은 암벽 고속 활강로',\n      'twin-ridge': '쌍둥이 설원 능선 · 중앙 스파인 좌·우 갈림길',\n      bowl: '광활한 파우더 분지 · 자유 카빙 & 대형 점프 구역'\n    },\n    tricks: {\n      spin: (deg) => `${deg}° 스핀`,\n      backflip: '백플립',\n      frontflip: '프론트플립',\n      doublePrefix: '더블 ',\n      indyGrab: '인디 그랩',\n      bigAir: '빅 에어'\n    },\n    events: {\n      speedGate: '스피드 게이트 돌파!',\n      nearMiss: '아슬아슬 회피!',\n      roughLanding: '거친 착지! 자세를 바로잡았습니다',\n      zoneHeal: '구간 진입 보너스: 보호 +1 회복!',\n      gateHeal: '게이트 3회 돌파: 보호 +1 회복!',\n      bumpAbsorb: (lives) => `충돌 방어! 남은 보호 ${lives}회`,\n      crashTree: '소나무와 여러 차례 충돌해 활강이 종료되었습니다.',\n      crashRock: '설산 바위와 여러 차례 충돌해 활강이 종료되었습니다.'\n    },\n    langToggleBtn: 'EN',\n    langToggleTitle: 'Switch to English'\n  },\n  en: {\n    pageTitle: 'ALPINE DROP — 3D Steep Mountain Snowboard',\n    heroSubtitle: 'Carve down steep snow-covered alpine slopes and land big-air tricks.',\n    startBtn: 'Start Descent',\n    ctrlMoveKey: 'A / D or ◀ / ▶',\n    ctrlMoveDesc: 'Carve snow / Mid-air spin',\n    ctrlSpeedKey: 'W / S or ▲ / ▼',\n    ctrlSpeedDesc: 'Aero tuck / Brake / Mid-air flip',\n    ctrlJumpKey: 'Space',\n    ctrlJumpDesc: 'Jump (Super boost off kicker lip)',\n    ctrlGrabKey: 'Shift or E',\n    ctrlGrabDesc: 'Mid-air Indy Grab bonus',\n    menuBestPrefix: 'Best Score',\n    menuBestSuffix: 'pts',\n    hudBest: 'Best',\n    hudShield: 'Shield',\n    hudCameraBtn: 'View (C)',\n    hudSoundOn: 'Sound On',\n    hudSoundOff: 'Muted',\n    hudPauseBtn: 'Pause',\n    hudAirTrick: 'Air Trick!',\n    hudRun: 'Run',\n    hudDrop: 'Drop',\n    hintCarve: 'Carve·Spin',\n    hintTuck: 'Tuck·Flip',\n    hintBrake: 'Brake',\n    hintJump: 'Jump',\n    hintGrab: 'Grab',\n    touchJump: 'Jump',\n    touchGrab: 'Grab',\n    pauseTitle: 'Paused',\n    pauseDesc: 'Catch your breath before dropping back into the powder.',\n    resumeBtn: 'Resume Run',\n    pauseRestartBtn: 'Restart Run (R)',\n    crashTitle: 'Run Complete',\n    resultScoreLabel: 'Final Score',\n    resultNewBest: 'New Personal Best!',\n    statDistance: 'Distance',\n    statDrop: 'Vertical Drop',\n    statSpeed: 'Top Speed',\n    statTricks: 'Tricks Landed',\n    tricksUnit: (n) => `${n}`,\n    restartBtn: 'Ride Again (Space)',\n    cameraModes: ['Chase View', 'Action View', 'Wide View'],\n    cameraNotice: (name) => `Camera: ${name}`,\n    zones: {\n      1: { name: 'Alpine Ridge', sub: (deg) => `Avg Slope ${deg}°` },\n      2: { name: 'Steep Gorge', sub: (deg) => `Avg Slope ${deg}°` },\n      3: { name: 'Black Diamond', sub: (deg) => `Avg Slope ${deg}°` }\n    },\n    features: {\n      'cliff-drop': 'Cliff Plunge! · 40°+ Steep Drop Ahead',\n      chute: 'Glacial Chute · Narrow High-Speed Couloir',\n      'twin-ridge': 'Twin Snow Ridge · Split Central Spine',\n      bowl: 'Open Powder Bowl · Wide Free-Carve Arena'\n    },\n    tricks: {\n      spin: (deg) => `${deg}° Spin`,\n      backflip: 'Backflip',\n      frontflip: 'Frontflip',\n      doublePrefix: 'Double ',\n      indyGrab: 'Indy Grab',\n      bigAir: 'Big Air'\n    },\n    events: {\n      speedGate: 'Speed Gate!',\n      nearMiss: 'Near Miss!',\n      roughLanding: 'Rough landing! Recovered balance',\n      zoneHeal: 'New zone bonus: +1 Shield!',\n      gateHeal: '3 Gates cleared: +1 Shield!',\n      bumpAbsorb: (lives) => `Impact absorbed! ${lives} shields left`,\n      crashTree: 'Run ended after multiple tree impacts.',\n      crashRock: 'Run ended after multiple boulder impacts.'\n    },\n    langToggleBtn: '한국어',\n    langToggleTitle: '한국어로 전환'\n  }\n};\n\nlet currentLang = localStorage.getItem(STORAGE_KEY_LANG) === 'en' ? 'en' : 'ko';\n\nexport function getLang() {\n  return currentLang;\n}\n\nexport function setLang(lang) {\n  currentLang = lang === 'en' ? 'en' : 'ko';\n  localStorage.setItem(STORAGE_KEY_LANG, currentLang);\n  document.documentElement.lang = currentLang;\n  return currentLang;\n}\n\nexport function toggleLang() {\n  return setLang(currentLang === 'ko' ? 'en' : 'ko');\n}\n\nexport function t() {\n  return TRANSLATIONS[currentLang];\n}\n","main.js":"import { SnowboardGame } from './game.js';\nimport { getLang, toggleLang, t } from './i18n.js';\n\nconst canvas = document.getElementById('game-canvas');\nconst hud = document.getElementById('hud');\nconst menuOverlay = document.getElementById('menu-overlay');\nconst pauseOverlay = document.getElementById('pause-overlay');\nconst crashOverlay = document.getElementById('crash-overlay');\nconst speedVignette = document.getElementById('speed-vignette');\n\n// HUD elements\nconst elZoneName = document.getElementById('hud-zone-name');\nconst elSteepness = document.getElementById('hud-steepness');\nconst elScore = document.getElementById('hud-score');\nconst elBest = document.getElementById('hud-best');\nconst elLives = document.getElementById('hud-lives');\nconst elLifePips = elLives ? Array.from(elLives.querySelectorAll('.life-pip')) : [];\nconst elComboPill = document.getElementById('hud-combo-pill');\nconst elComboTrack = document.getElementById('hud-combo-track');\nconst elComboFill = document.getElementById('hud-combo-fill');\nconst elSpeed = document.getElementById('hud-speed');\nconst elSpeedBlock = document.querySelector('.hud-speed-block');\nconst elDistance = document.getElementById('hud-distance');\nconst elDrop = document.getElementById('hud-drop');\nconst elTrickFeed = document.getElementById('trick-feed');\nconst elZoneBanner = document.getElementById('zone-banner');\nconst elZoneBannerTitle = document.getElementById('zone-banner-title');\nconst elZoneBannerSub = document.getElementById('zone-banner-sub');\nconst elAirIndicator = document.getElementById('air-indicator');\nconst elAirTime = document.getElementById('air-time');\n\n// Menu & Summary elements\nconst elMenuBestRow = document.getElementById('menu-best-row');\nconst elMenuBestScore = document.getElementById('menu-best-score');\nconst elCrashReason = document.getElementById('crash-reason');\nconst elResultScore = document.getElementById('result-score');\nconst elResultNewBest = document.getElementById('result-new-best');\nconst elStatDistance = document.getElementById('stat-distance');\nconst elStatDrop = document.getElementById('stat-drop');\nconst elStatSpeed = document.getElementById('stat-speed');\nconst elStatTricks = document.getElementById('stat-tricks');\n\nlet zoneBannerTimer = null;\nlet isMuted = false;\n\nfunction formatNum(n) {\n  return Number(n).toLocaleString(getLang() === 'en' ? 'en-US' : 'ko-KR');\n}\n\nfunction applyLanguageUI() {\n  const dict = t();\n  document.title = dict.pageTitle;\n  document.documentElement.lang = getLang();\n\n  document.querySelectorAll('[data-i18n]').forEach((el) => {\n    const key = el.getAttribute('data-i18n');\n    if (typeof dict[key] === 'string') {\n      el.textContent = dict[key];\n    }\n  });\n\n  const btnMuteEl = document.getElementById('btn-mute');\n  if (btnMuteEl) {\n    btnMuteEl.textContent = isMuted ? dict.hudSoundOff : dict.hudSoundOn;\n  }\n\n  ['btn-lang-menu', 'btn-lang-hud'].forEach((id) => {\n    const btn = document.getElementById(id);\n    if (btn) {\n      btn.textContent = dict.langToggleBtn;\n      btn.title = dict.langToggleTitle;\n    }\n  });\n}\n\nfunction showToast(label, points = null, combo = 1) {\n  const toast = document.createElement('div');\n  toast.className = 'trick-toast';\n  if (points !== null) {\n    toast.innerHTML = `<span>${label}</span><span class=\"trick-toast-pts\">+${formatNum(points)}${combo > 1 ? ` ×${combo}` : ''}</span>`;\n  } else {\n    toast.textContent = label;\n  }\n  elTrickFeed.appendChild(toast);\n  setTimeout(() => {\n    toast.remove();\n  }, 2150);\n}\n\nconst game = new SnowboardGame(canvas, {\n  onStateChange(state) {\n    menuOverlay.classList.toggle('hidden', state !== 'menu');\n    pauseOverlay.classList.toggle('hidden', state !== 'paused');\n    crashOverlay.classList.toggle('hidden', state !== 'crashed');\n    hud.classList.toggle('hidden', state === 'menu');\n\n    if (state !== 'playing') {\n      elAirIndicator.classList.add('hidden');\n      speedVignette.style.opacity = '0';\n    }\n  },\n\n  onHudUpdate(data) {\n    elZoneName.textContent = data.zoneName;\n    elSteepness.textContent = `${data.steepness}°`;\n    elScore.textContent = formatNum(data.score);\n    elBest.textContent = formatNum(data.bestScore);\n    if (elLives) {\n      elLives.classList.toggle('invuln', Boolean(data.invulnerable));\n      elLifePips.forEach((pip, idx) => {\n        pip.classList.toggle('active', idx < data.lives);\n      });\n    }\n    elSpeed.textContent = String(data.speedKmh);\n    elDistance.textContent = `${formatNum(data.distance)}m`;\n    elDrop.textContent = `${formatNum(data.altitudeDrop)}m`;\n\n    elSpeedBlock.classList.toggle('surge', data.surge);\n\n    if (data.combo > 1 && data.comboProgress > 0) {\n      elComboPill.textContent = `×${data.combo}`;\n      elComboPill.classList.remove('hidden');\n      elComboTrack.classList.remove('hidden');\n      elComboFill.style.transform = `scaleX(${data.comboProgress.toFixed(3)})`;\n    } else {\n      elComboPill.classList.add('hidden');\n      elComboTrack.classList.add('hidden');\n    }\n\n    if (data.airborne && data.airTime > 0.25) {\n      elAirIndicator.classList.remove('hidden');\n      elAirTime.textContent = `${data.airTime.toFixed(1)}s`;\n    } else {\n      elAirIndicator.classList.add('hidden');\n    }\n\n    // Dynamic high-speed vignette intensity\n    const speedIntensity = Math.max(0, Math.min(1, (data.speedKmh - 72) / 55));\n    speedVignette.classList.toggle('surge', data.surge);\n    speedVignette.style.opacity = String(data.surge ? 0.9 : speedIntensity * 0.85);\n  },\n\n  onTrickPopup(label, points, combo) {\n    showToast(label, points, combo);\n  },\n\n  onNotice(text) {\n    showToast(text, null, 1);\n  },\n\n  onZoneBanner(zone) {\n    clearTimeout(zoneBannerTimer);\n    const zInfo = t().zones[zone.id] || t().zones[1];\n    elZoneBannerTitle.textContent = zInfo.name;\n    elZoneBannerSub.textContent = zInfo.sub(zone.steepness);\n    elZoneBanner.classList.remove('hidden');\n    // Restart animation cleanly\n    elZoneBanner.style.animation = 'none';\n    void elZoneBanner.offsetWidth;\n    elZoneBanner.style.animation = '';\n    zoneBannerTimer = setTimeout(() => {\n      elZoneBanner.classList.add('hidden');\n    }, 2650);\n  },\n\n  onCrash(summary) {\n    elCrashReason.textContent = summary.reason;\n    elResultScore.textContent = formatNum(summary.score);\n    elResultNewBest.classList.toggle('hidden', !summary.isNewBest);\n    elStatDistance.textContent = `${formatNum(summary.distance)}m`;\n    elStatDrop.textContent = `${formatNum(summary.altitudeDrop)}m`;\n    elStatSpeed.textContent = `${summary.topSpeedKmh} km/h`;\n    elStatTricks.textContent = t().tricksUnit(summary.tricksLanded);\n\n    if (summary.bestScore > 0) {\n      elMenuBestRow.classList.remove('hidden');\n      elMenuBestScore.textContent = formatNum(summary.bestScore);\n    }\n  }\n});\n\napplyLanguageUI();\n\n// Show saved best score on start screen if available\nif (game.bestScore > 0) {\n  elMenuBestRow.classList.remove('hidden');\n  elMenuBestScore.textContent = formatNum(game.bestScore);\n}\n\n// Button event bindings\ndocument.getElementById('btn-start').addEventListener('click', () => game.startGame());\ndocument.getElementById('btn-resume').addEventListener('click', () => game.togglePause());\ndocument.getElementById('btn-pause-restart').addEventListener('click', () => game.restartGame());\ndocument.getElementById('btn-restart').addEventListener('click', () => game.restartGame());\ndocument.getElementById('btn-pause').addEventListener('click', () => game.togglePause());\ndocument.getElementById('btn-camera').addEventListener('click', () => game.cycleCamera());\n\nconst btnMute = document.getElementById('btn-mute');\nbtnMute.addEventListener('click', () => {\n  isMuted = game.toggleMute();\n  btnMute.textContent = isMuted ? t().hudSoundOff : t().hudSoundOn;\n});\n\n['btn-lang-menu', 'btn-lang-hud'].forEach((id) => {\n  const btn = document.getElementById(id);\n  if (btn) {\n    btn.addEventListener('click', () => {\n      toggleLang();\n      applyLanguageUI();\n      game.emitHudUpdate(true);\n    });\n  }\n});\n\n// Touch controls binding\ndocument.querySelectorAll('[data-touch]').forEach((btn) => {\n  const action = btn.getAttribute('data-touch');\n  const press = (e) => {\n    e.preventDefault();\n    game.setTouchControl(action, true);\n  };\n  const release = (e) => {\n    e.preventDefault();\n    game.setTouchControl(action, false);\n  };\n  btn.addEventListener('pointerdown', press);\n  btn.addEventListener('pointerup', release);\n  btn.addEventListener('pointerleave', release);\n  btn.addEventListener('pointercancel', release);\n});\n","rider.js":"import * as THREE from 'three';\n\nfunction createBoardTopsheetTexture() {\n  const w = 128, h = 512;\n  const canvas = document.createElement('canvas');\n  canvas.width = w; canvas.height = h;\n  const ctx = canvas.getContext('2d');\n\n  // Deep carbon graphite base\n  const bg = ctx.createLinearGradient(0, 0, 0, h);\n  bg.addColorStop(0, '#0f172a');\n  bg.addColorStop(0.5, '#1e293b');\n  bg.addColorStop(1, '#090f1d');\n  ctx.fillStyle = bg;\n  ctx.fillRect(0, 0, w, h);\n\n  // Diagonal alpine racing chevron graphic\n  ctx.fillStyle = '#ff4b1a';\n  ctx.beginPath();\n  ctx.moveTo(0, h * 0.18);\n  ctx.lineTo(w, h * 0.34);\n  ctx.lineTo(w, h * 0.56);\n  ctx.lineTo(0, h * 0.40);\n  ctx.closePath();\n  ctx.fill();\n\n  ctx.fillStyle = '#38bdf8';\n  ctx.beginPath();\n  ctx.moveTo(0, h * 0.44);\n  ctx.lineTo(w, h * 0.60);\n  ctx.lineTo(w, h * 0.66);\n  ctx.lineTo(0, h * 0.50);\n  ctx.closePath();\n  ctx.fill();\n\n  // Subtle center spine accent\n  ctx.fillStyle = 'rgba(255,255,255,0.16)';\n  ctx.fillRect(w * 0.48, 20, w * 0.04, h - 40);\n\n  const tex = new THREE.CanvasTexture(canvas);\n  tex.colorSpace = THREE.SRGBColorSpace;\n  return tex;\n}\n\nfunction createFabricRoughnessTexture() {\n  const size = 128;\n  const canvas = document.createElement('canvas');\n  canvas.width = size; canvas.height = size;\n  const ctx = canvas.getContext('2d');\n  const img = ctx.createImageData(size, size);\n  for (let y = 0; y < size; y++) {\n    for (let x = 0; x < size; x++) {\n      // Subtle technical ripstop nylon weave pattern\n      const weave = ((x % 4 === 0 || y % 4 === 0) ? 14 : 0) + ((x + y) % 2) * 8;\n      const v = 135 + weave;\n      const idx = (y * size + x) * 4;\n      img.data[idx] = v;\n      img.data[idx + 1] = v;\n      img.data[idx + 2] = v;\n      img.data[idx + 3] = 255;\n    }\n  }\n  ctx.putImageData(img, 0, 0);\n  const tex = new THREE.CanvasTexture(canvas);\n  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;\n  tex.repeat.set(6, 6);\n  return tex;\n}\n\nexport class SnowboardRider {\n  constructor(scene) {\n    this.root = new THREE.Group();\n    this.slopeAlign = new THREE.Group();\n    this.trickPivot = new THREE.Group();\n    this.carveLean = new THREE.Group();\n\n    this.root.add(this.slopeAlign);\n    this.slopeAlign.add(this.trickPivot);\n    this.trickPivot.add(this.carveLean);\n\n    this.fabricTex = createFabricRoughnessTexture();\n    this.buildBoard();\n    this.buildBody();\n    scene.add(this.root);\n\n    this.scarfWaveTime = 0;\n  }\n\n  buildBoard() {\n    this.boardGroup = new THREE.Group();\n    const topTex = createBoardTopsheetTexture();\n\n    // Sculpted rounded twin-tip snowboard shape with waist sidecut\n    const shape = new THREE.Shape();\n    const hw = 0.235;\n    const waist = 0.205;\n    const hl = 0.92;\n    shape.moveTo(0, -hl);\n    shape.bezierCurveTo(hw, -hl, hw, -hl * 0.65, waist, 0);\n    shape.bezierCurveTo(hw, hl * 0.65, hw, hl, 0, hl);\n    shape.bezierCurveTo(-hw, hl, -hw, hl * 0.65, -waist, 0);\n    shape.bezierCurveTo(-hw, -hl * 0.65, -hw, -hl, 0, -hl);\n\n    const deckGeo = new THREE.ExtrudeGeometry(shape, {\n      depth: 0.032,\n      bevelEnabled: true,\n      bevelThickness: 0.012,\n      bevelSize: 0.014,\n      bevelSegments: 3,\n      curveSegments: 16\n    });\n    deckGeo.rotateX(Math.PI / 2);\n\n    // Bend upturned nose & tail rockers smoothly on the board geometry!\n    const pos = deckGeo.attributes.position;\n    for (let i = 0; i < pos.count; i++) {\n      const bz = pos.getZ(i);\n      const absZ = Math.abs(bz);\n      if (absZ > 0.62) {\n        const t = (absZ - 0.62) / 0.34;\n        const lift = t * t * 0.14;\n        pos.setY(i, pos.getY(i) + lift);\n      }\n    }\n    deckGeo.computeVertexNormals();\n\n    const matTop = new THREE.MeshPhysicalMaterial({\n      map: topTex,\n      roughness: 0.24,\n      metalness: 0.18,\n      clearcoat: 1.0,\n      clearcoatRoughness: 0.1,\n      envMapIntensity: 1.35\n    });\n    const matSteelEdge = new THREE.MeshStandardMaterial({\n      color: '#cbd5e1',\n      roughness: 0.2,\n      metalness: 0.9\n    });\n\n    const deck = new THREE.Mesh(deckGeo, [matTop, matSteelEdge]);\n    deck.position.y = 0.075;\n    deck.castShadow = true;\n    deck.receiveShadow = true;\n    this.boardGroup.add(deck);\n\n    // Detailed snowboard bindings with high-backs & ankle straps\n    const matBinding = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.48, metalness: 0.2 });\n    const matStrap = new THREE.MeshStandardMaterial({ color: '#ff4b1a', roughness: 0.55 });\n    for (const bz of [-0.36, 0.36]) {\n      const bGroup = new THREE.Group();\n      bGroup.position.set(0, 0.095, bz);\n      bGroup.rotation.y = bz < 0 ? 0.3 : -0.18;\n\n      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 0.22), matBinding);\n      bGroup.add(plate);\n\n      const highback = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.2), matBinding);\n      highback.position.set(-0.14, 0.13, 0);\n      highback.rotation.z = 0.16;\n      bGroup.add(highback);\n\n      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 6, 12, Math.PI), matStrap);\n      strap.position.set(0.02, 0.08, 0);\n      strap.rotation.y = Math.PI / 2;\n      bGroup.add(strap);\n\n      this.boardGroup.add(bGroup);\n    }\n\n    this.carveLean.add(this.boardGroup);\n  }\n\n  buildBody() {\n    const matJacket = new THREE.MeshStandardMaterial({\n      color: '#e84517',\n      roughnessMap: this.fabricTex,\n      roughness: 0.68,\n      metalness: 0.04\n    });\n    const matJacketDark = new THREE.MeshStandardMaterial({\n      color: '#111b2a',\n      roughnessMap: this.fabricTex,\n      roughness: 0.72,\n      metalness: 0.06\n    });\n    const matPants = new THREE.MeshStandardMaterial({\n      color: '#1c2738',\n      roughnessMap: this.fabricTex,\n      roughness: 0.78,\n      metalness: 0.02\n    });\n    const matBoots = new THREE.MeshStandardMaterial({ color: '#0c121e', roughness: 0.45, metalness: 0.12 });\n    const matHelmet = new THREE.MeshPhysicalMaterial({\n      color: '#f1f5f9',\n      roughness: 0.16,\n      metalness: 0.08,\n      clearcoat: 0.9,\n      clearcoatRoughness: 0.12\n    });\n    // Chrome-iridium ski goggles reflecting the live alpine sky!\n    const matGoggles = new THREE.MeshPhysicalMaterial({\n      color: '#38bdf8',\n      emissive: '#0369a1',\n      emissiveIntensity: 0.18,\n      roughness: 0.05,\n      metalness: 0.95,\n      clearcoat: 1.0,\n      envMapIntensity: 1.9\n    });\n    const matGoggleFrame = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.4 });\n    const matGaiter = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.88 });\n    const matScarf = new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.78 });\n    const matReflective = new THREE.MeshStandardMaterial({\n      color: '#e2e8f0',\n      emissive: '#38bdf8',\n      emissiveIntensity: 0.3,\n      roughness: 0.25,\n      metalness: 0.7\n    });\n\n    this.riderPivot = new THREE.Group();\n    this.carveLean.add(this.riderPivot);\n\n    // Sculpted snowboard boots\n    const bootGeo = new THREE.CapsuleGeometry(0.105, 0.14, 6, 12);\n    const frontBoot = new THREE.Mesh(bootGeo, matBoots);\n    frontBoot.position.set(0.02, 0.21, -0.36);\n    frontBoot.rotation.z = Math.PI * 0.42;\n    frontBoot.castShadow = true;\n    this.riderPivot.add(frontBoot);\n\n    const backBoot = new THREE.Mesh(bootGeo, matBoots);\n    backBoot.position.set(0.02, 0.21, 0.36);\n    backBoot.rotation.z = Math.PI * 0.42;\n    backBoot.castShadow = true;\n    this.riderPivot.add(backBoot);\n\n    // Smooth capsule legs (snow pants with knee articulation)\n    const legGeo = new THREE.CapsuleGeometry(0.115, 0.36, 8, 12);\n    this.frontLeg = new THREE.Mesh(legGeo, matPants);\n    this.frontLeg.position.set(0, 0.52, -0.30);\n    this.frontLeg.rotation.x = 0.22;\n    this.frontLeg.castShadow = true;\n    this.riderPivot.add(this.frontLeg);\n\n    this.backLeg = new THREE.Mesh(legGeo, matPants);\n    this.backLeg.position.set(0, 0.52, 0.30);\n    this.backLeg.rotation.x = -0.22;\n    this.backLeg.castShadow = true;\n    this.riderPivot.add(this.backLeg);\n\n    // Upper body pivot\n    this.upperBody = new THREE.Group();\n    this.upperBody.position.set(0, 0.78, 0);\n    this.riderPivot.add(this.upperBody);\n\n    // Rounded pelvis & lower jacket hem\n    const hips = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.22, 8, 14), matPants);\n    hips.rotation.x = Math.PI / 2;\n    hips.position.set(0, 0.03, 0);\n    hips.castShadow = true;\n    this.upperBody.add(hips);\n\n    // Tailored insulated hardshell ski jacket torso\n    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.225, 0.34, 10, 16), matJacket);\n    torso.scale.set(0.92, 1.0, 1.15);\n    torso.position.set(0, 0.41, 0);\n    torso.castShadow = true;\n    torso.receiveShadow = true;\n    this.upperBody.add(torso);\n\n    // Shoulder reinforcement yoke (authentic alpine hardshell styling)\n    const yoke = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.28, 8, 14), matJacketDark);\n    yoke.rotation.x = Math.PI / 2;\n    yoke.position.set(0, 0.65, 0);\n    yoke.castShadow = true;\n    this.upperBody.add(yoke);\n\n    // Raised alpine jacket hood collar behind neck\n    const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.21, 0.16, 14), matJacket);\n    hood.position.set(-0.04, 0.78, 0.02);\n    hood.rotation.z = 0.2;\n    this.upperBody.add(hood);\n\n    // Technical backcountry avalanche backpack (smooth rounded silhouette + straps + reflective strip)\n    const packGroup = new THREE.Group();\n    packGroup.position.set(-0.24, 0.43, 0.02);\n    const packBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.28, 8, 14), matJacketDark);\n    packBody.scale.set(0.75, 1.0, 1.3);\n    packBody.castShadow = true;\n    packGroup.add(packBody);\n\n    const packStripe = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.26, 0.08), matReflective);\n    packStripe.position.set(-0.105, 0.02, 0);\n    packGroup.add(packStripe);\n    this.upperBody.add(packGroup);\n\n    // Head + Neck Gaiter + Aerodynamic Helmet + Mirrored Ski Goggles\n    this.headGroup = new THREE.Group();\n    this.headGroup.position.set(0.02, 0.96, -0.04);\n    this.upperBody.add(this.headGroup);\n\n    const headBase = new THREE.Mesh(new THREE.SphereGeometry(0.175, 16, 14), matGaiter);\n    headBase.castShadow = true;\n    this.headGroup.add(headBase);\n\n    const helmet = new THREE.Mesh(\n      new THREE.SphereGeometry(0.212, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.64),\n      matHelmet\n    );\n    helmet.position.y = 0.025;\n    helmet.castShadow = true;\n    this.headGroup.add(helmet);\n\n    // Goggle strap wrapping cleanly around helmet\n    const goggleStrap = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.028, 8, 24), matGoggleFrame);\n    goggleStrap.rotation.x = Math.PI / 2;\n    goggleStrap.position.y = 0.035;\n    this.headGroup.add(goggleStrap);\n\n    // Curved chrome-mirrored ski goggle lens\n    const lens = new THREE.Mesh(\n      new THREE.CylinderGeometry(0.205, 0.205, 0.105, 18, 1, true, -Math.PI * 0.34, Math.PI * 0.68),\n      matGoggles\n    );\n    lens.position.set(0, 0.03, -0.015);\n    lens.rotation.y = Math.PI;\n    this.headGroup.add(lens);\n\n    // Multi-segment wind-flowing alpine scarf\n    this.scarf = new THREE.Group();\n    this.scarf.position.set(-0.08, 0.76, 0.12);\n    const scarfSeg1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.28, 6, 8), matScarf);\n    scarfSeg1.rotation.x = Math.PI / 2;\n    scarfSeg1.position.set(0, 0, 0.16);\n    this.scarf.add(scarfSeg1);\n\n    this.scarfTip = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.32, 6, 8), matScarf);\n    this.scarfTip.rotation.x = Math.PI / 2;\n    this.scarfTip.position.set(0, -0.02, 0.44);\n    this.scarf.add(this.scarfTip);\n    this.upperBody.add(this.scarf);\n\n    // Sculpted articulated arms (smooth shoulder + upper arm + elbow joint + forearm + alpine glove)\n    const shoulderGeo = new THREE.SphereGeometry(0.078, 10, 8);\n    const elbowGeo = new THREE.SphereGeometry(0.066, 10, 8);\n    const armUpperGeo = new THREE.CapsuleGeometry(0.07, 0.21, 6, 10);\n    const armForeGeo = new THREE.CapsuleGeometry(0.06, 0.21, 6, 10);\n    const gloveGeo = new THREE.SphereGeometry(0.08, 10, 8);\n\n    this.frontArm = new THREE.Group();\n    this.frontArm.position.set(0.0, 0.63, -0.25);\n    const fShoulder = new THREE.Mesh(shoulderGeo, matJacketDark);\n    const fUpper = new THREE.Mesh(armUpperGeo, matJacket);\n    fUpper.position.y = -0.14;\n    fUpper.castShadow = true;\n    this.frontForearm = new THREE.Group();\n    this.frontForearm.position.set(0, -0.28, 0);\n    const fElbow = new THREE.Mesh(elbowGeo, matJacket);\n    const fFore = new THREE.Mesh(armForeGeo, matJacket);\n    fFore.position.y = -0.13;\n    fFore.castShadow = true;\n    const fGlove = new THREE.Mesh(gloveGeo, matJacketDark);\n    fGlove.position.y = -0.28;\n    fGlove.castShadow = true;\n    this.frontForearm.add(fElbow, fFore, fGlove);\n    this.frontArm.add(fShoulder, fUpper, this.frontForearm);\n    this.upperBody.add(this.frontArm);\n\n    this.backArm = new THREE.Group();\n    this.backArm.position.set(0.0, 0.63, 0.25);\n    const bShoulder = new THREE.Mesh(shoulderGeo, matJacketDark);\n    const bUpper = new THREE.Mesh(armUpperGeo, matJacket);\n    bUpper.position.y = -0.14;\n    bUpper.castShadow = true;\n    this.backForearm = new THREE.Group();\n    this.backForearm.position.set(0, -0.28, 0);\n    const bElbow = new THREE.Mesh(elbowGeo, matJacket);\n    const bFore = new THREE.Mesh(armForeGeo, matJacket);\n    bFore.position.y = -0.13;\n    bFore.castShadow = true;\n    const bGlove = new THREE.Mesh(gloveGeo, matJacketDark);\n    bGlove.position.y = -0.28;\n    bGlove.castShadow = true;\n    this.backForearm.add(bElbow, bFore, bGlove);\n    this.backArm.add(bShoulder, bUpper, this.backForearm);\n    this.upperBody.add(this.backArm);\n  }\n\n  updateVisuals(dt, state) {\n    const {\n      x,\n      y,\n      z,\n      heading,\n      carveAngle,\n      crouch,\n      braking,\n      grounded,\n      spinAngle,\n      flipAngle,\n      grabbing,\n      speed,\n      landingSquash,\n      surfaceNormal,\n      invulnTimer,\n      crashed,\n      crashTime\n    } = state;\n\n    this.root.position.set(x, y, z);\n    // Crisp visual flicker during post-bump invulnerability protection\n    this.root.visible = invulnTimer > 0 ? Math.floor(invulnTimer * 14) % 2 === 0 : true;\n\n    const targetQuat = new THREE.Quaternion();\n    const up = new THREE.Vector3(0, 1, 0);\n    if (grounded && surfaceNormal) {\n      targetQuat.setFromUnitVectors(up, surfaceNormal);\n    } else {\n      targetQuat.identity();\n    }\n    this.slopeAlign.quaternion.slerp(targetQuat, Math.min(1, dt * (grounded ? 14 : 4)));\n\n    this.trickPivot.rotation.order = 'YXZ';\n    if (crashed) {\n      this.trickPivot.rotation.y = heading + crashTime * 2.2;\n      this.trickPivot.rotation.x = Math.min(Math.PI * 0.48, crashTime * 3.8);\n      this.trickPivot.rotation.z = Math.sin(crashTime * 6) * 0.6;\n    } else {\n      const brakeYaw = braking && grounded ? 0.68 * Math.sign(carveAngle || 1) : 0;\n      this.trickPivot.rotation.y = heading + spinAngle + brakeYaw;\n      this.trickPivot.rotation.x = flipAngle;\n      this.trickPivot.rotation.z = 0;\n    }\n\n    const targetLean = grounded ? -carveAngle * 0.64 : -carveAngle * 0.25;\n    this.carveLean.rotation.z += (targetLean - this.carveLean.rotation.z) * Math.min(1, dt * 12);\n\n    const squash = Math.max(crouch * 0.34, landingSquash * 0.32, grabbing ? 0.35 : 0);\n    this.upperBody.position.y = 0.78 - squash * 0.54;\n    this.upperBody.rotation.z = crouch * 0.24 + (grabbing ? 0.36 : 0) - carveAngle * 0.14;\n    this.upperBody.rotation.x = crouch * 0.20;\n    this.upperBody.rotation.y = -carveAngle * 0.32;\n\n    this.frontLeg.scale.y = 1 - squash * 0.42;\n    this.backLeg.scale.y = 1 - squash * 0.42;\n    this.frontLeg.position.y = 0.52 - squash * 0.16;\n    this.backLeg.position.y = 0.52 - squash * 0.16;\n\n    // Smoothly choreographed wide snowboarding balance arm stance + reactive left/right steering!\n    // Right-hand rule on arms extending along -Y:\n    //   rotX > 0 swings FORWARD (-Z nose), rotX < 0 swings BACKWARD (+Z tail)\n    //   rotZ > 0 raises OUT RIGHT (+X),    rotZ < 0 raises OUT LEFT (-X)\n    const armLerp = Math.min(1, dt * 11);\n    const balanceWave = Math.sin(this.scarfWaveTime * 0.45) * 0.06;\n\n    if (grabbing && !grounded) {\n      // Stylish Indy Grab: back arm reaches down to board edge, front arm flings wide high for style!\n      this.frontArm.rotation.x += (0.48 - this.frontArm.rotation.x) * armLerp;\n      this.frontArm.rotation.z += (-1.32 - this.frontArm.rotation.z) * armLerp;\n      this.frontForearm.rotation.z += (-0.28 - this.frontForearm.rotation.z) * armLerp;\n      this.frontForearm.rotation.x += (0.22 - this.frontForearm.rotation.x) * armLerp;\n\n      this.backArm.rotation.x += (0.32 - this.backArm.rotation.x) * armLerp;\n      this.backArm.rotation.z += (0.28 - this.backArm.rotation.z) * armLerp;\n      this.backForearm.rotation.z += (0.24 - this.backForearm.rotation.z) * armLerp;\n      this.backForearm.rotation.x += (0.45 - this.backForearm.rotation.x) * armLerp;\n\n      this.boardGroup.rotation.z += (0.24 - this.boardGroup.rotation.z) * armLerp;\n    } else {\n      this.boardGroup.rotation.z += (0 - this.boardGroup.rotation.z) * Math.min(1, dt * 10);\n      const aero = crouch;\n      const airSpread = grounded ? 0 : 0.24;\n      const brakeSpread = braking && grounded ? 0.2 : 0;\n\n      // Textbook snowboard stance:\n      // - Front/left arm reaches naturally FORWARD toward the travel direction (-Z nose), leading left/right turns!\n      // - Back/right arm holds out to the right (+X) with a relaxed elbow bend for counterbalance!\n      const targetFrontX = THREE.MathUtils.clamp(\n        (1.06 - aero * 0.24 + airSpread * 0.14) + carveAngle * 0.12 + balanceWave,\n        0.55,\n        1.32\n      );\n      const targetFrontZ = THREE.MathUtils.clamp(\n        (-0.36 + aero * 0.12 - airSpread * 0.45) + carveAngle * 0.24,\n        -0.78,\n        -0.06\n      );\n      const targetFrontElbowZ = THREE.MathUtils.clamp(-0.10 + carveAngle * 0.06, -0.22, 0.04);\n      const targetFrontElbowX = THREE.MathUtils.clamp(0.28 + aero * 0.18 - airSpread * 0.1, 0.12, 0.48);\n\n      const targetBackX = THREE.MathUtils.clamp(\n        (-0.22 + aero * 0.14 - airSpread * 0.12) + carveAngle * 0.24 - balanceWave,\n        -0.52,\n        0.18\n      );\n      const targetBackZ = THREE.MathUtils.clamp(\n        (0.82 - aero * 0.34 + airSpread + brakeSpread) - carveAngle * 0.28,\n        0.46,\n        1.22\n      );\n      const targetBackElbowZ = THREE.MathUtils.clamp(0.44 + carveAngle * 0.08, 0.32, 0.58);\n      const targetBackElbowX = 0.26 + aero * 0.22;\n\n      this.frontArm.rotation.x += (targetFrontX - this.frontArm.rotation.x) * armLerp;\n      this.frontArm.rotation.z += (targetFrontZ - this.frontArm.rotation.z) * armLerp;\n      this.frontForearm.rotation.z += (targetFrontElbowZ - this.frontForearm.rotation.z) * armLerp;\n      this.frontForearm.rotation.x += (targetFrontElbowX - this.frontForearm.rotation.x) * armLerp;\n\n      this.backArm.rotation.x += (targetBackX - this.backArm.rotation.x) * armLerp;\n      this.backArm.rotation.z += (targetBackZ - this.backArm.rotation.z) * armLerp;\n      this.backForearm.rotation.z += (targetBackElbowZ - this.backForearm.rotation.z) * armLerp;\n      this.backForearm.rotation.x += (targetBackElbowX - this.backForearm.rotation.x) * armLerp;\n    }\n\n    this.headGroup.rotation.y = -carveAngle * 0.35;\n\n    this.scarfWaveTime += dt * (8 + speed * 0.36);\n    this.scarf.rotation.x = 0.15 + Math.min(0.62, speed * 0.015) + Math.sin(this.scarfWaveTime) * 0.12;\n    this.scarf.rotation.y = Math.cos(this.scarfWaveTime * 0.85) * 0.24;\n    this.scarfTip.rotation.x = Math.sin(this.scarfWaveTime * 1.4 - 0.8) * 0.28;\n  }\n}\n","terrain.js":"import * as THREE from 'three';\n\nexport const CHUNK_LENGTH = 50;\nexport const CHUNK_WIDTH = 210;\nexport const CHUNK_SEGMENTS_X = 100;\nexport const CHUNK_SEGMENTS_Z = 36;\nexport const NUM_CHUNKS = 15;\n\nfunction smoothRamp(d, start, width) {\n  if (d <= start) return 0;\n  if (d >= start + width) return (d - start) - 0.5 * width;\n  const x = d - start;\n  return (0.5 * x * x) / width;\n}\n\nfunction clamp01(v) {\n  return v < 0 ? 0 : v > 1 ? 1 : v;\n}\n\nfunction smoothstep(edge0, edge1, x) {\n  const t = clamp01((x - edge0) / (edge1 - edge0));\n  return t * t * (3 - 2 * t);\n}\n\n// Dramatic sweeping alpine S-curves & hairpin valley bends\nexport function getCenterX(z) {\n  const dist = Math.max(0, -z);\n  const bendScale = smoothstep(10, 140, dist); // smooth straight launch out of summit gate\n  return (\n    (Math.sin(z * 0.0058) * 28 +\n      Math.sin(z * 0.0023 + 1.05) * 20 +\n      Math.cos(z * 0.0115 - 0.6) * 8.5) *\n    bendScale\n  );\n}\n\n// First derivative d(centerX)/dz for banking outer canyon turns & aligning course\nexport function getCenterSlopeX(z) {\n  const eps = 1.0;\n  return (getCenterX(z + eps) - getCenterX(z - eps)) / (2 * eps);\n}\n\n// Curvature d2(centerX)/dz2 for natural Super-G banked turns!\nexport function getCenterCurvature(z) {\n  const eps = 4.0;\n  return (getCenterX(z + eps) - 2 * getCenterX(z) + getCenterX(z - eps)) / (eps * eps);\n}\n\n// Dynamic breathing valley half-width: alternates between tight glacial chutes (14m) & wide open powder bowls (33m)!\nexport function getValleyHalfWidth(z) {\n  const dist = Math.max(0, -z);\n  if (dist < 60) return 24;\n  // Smooth organic alternation between dramatic narrow chutes and expansive bowls\n  const wave =\n    Math.sin(dist * 0.0105 - 0.5) * 0.65 +\n    Math.cos(dist * 0.0047 + 0.9) * 0.35; // roughly [-1, 1]\n  // Maps [-1, 1] -> [14.5m tight chute, 33m wide alpine bowl]\n  return 23.5 + wave * 9.2;\n}\n\n// Returns intensity [0..1] of sculpted central snow spine dividing wide bowls into twin half-pipe lines\nexport function getSpineIntensity(z) {\n  const dist = Math.max(0, -z);\n  if (dist < 140) return 0;\n  const widthFactor = smoothstep(23.5, 29.5, getValleyHalfWidth(z));\n  const spineWave = smoothstep(0.15, 0.72, Math.sin(dist * 0.0145 + 1.4));\n  return widthFactor * spineWave;\n}\n\n// Returns current dynamic alpine landform archetype for HUD callouts & atmosphere\nexport function getTerrainFeature(z) {\n  const dist = Math.max(0, -z);\n  if (dist < 75) return null;\n  const halfW = getValleyHalfWidth(z);\n  const spine = getSpineIntensity(z);\n\n  // Check if approaching/on a steep cornice plunge (periodic every ~185m)\n  const dropPhase = (dist - 125) % 185;\n  if (dist > 110 && dropPhase >= 0 && dropPhase < 36) {\n    return { id: 'cliff-drop', title: '절벽 급강하!', sub: '40°+ 급경사 낙하 구간' };\n  }\n  if (halfW < 17.5) {\n    return { id: 'chute', title: '빙하 협곡', sub: '좁은 암벽 고속 활강로' };\n  }\n  if (spine > 0.55) {\n    return { id: 'twin-ridge', title: '쌍둥이 설원 능선', sub: '중앙 스파인 좌·우 갈림길' };\n  }\n  if (halfW > 29.0) {\n    return { id: 'bowl', title: '광활한 파우더 분지', sub: '자유 카빙 & 대형 점프 구역' };\n  }\n  return null;\n}\n\nexport function getMountainZone(dist) {\n  if (dist < 650) {\n    return { id: 1, name: '설원 능선', sub: 'Alpine Ridge', steepness: 26 };\n  }\n  if (dist < 1450) {\n    return { id: 2, name: '가파른 협곡', sub: 'Steep Gorge', steepness: 32 };\n  }\n  return { id: 3, name: '블랙 다이아몬드', sub: 'Black Diamond Drop', steepness: 38 };\n}\n\nfunction hash2(x, z) {\n  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;\n  return s - Math.floor(s);\n}\n\nfunction valueNoise2D(x, y) {\n  const ix = Math.floor(x);\n  const iy = Math.floor(y);\n  const fx = x - ix;\n  const fy = y - iy;\n  const ux = fx * fx * (3 - 2 * fx);\n  const uy = fy * fy * (3 - 2 * fy);\n  const a = hash2(ix, iy);\n  const b = hash2(ix + 1, iy);\n  const c = hash2(ix, iy + 1);\n  const d = hash2(ix + 1, iy + 1);\n  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;\n}\n\nfunction fbm2D(x, y, octaves = 4) {\n  let val = 0;\n  let amp = 0.5;\n  let freq = 1;\n  for (let i = 0; i < octaves; i++) {\n    val += amp * valueNoise2D(x * freq, y * freq);\n    freq *= 2.02;\n    amp *= 0.5;\n  }\n  return val;\n}\n\nfunction ridgedFbm2D(x, y, octaves = 4) {\n  let val = 0;\n  let amp = 0.5;\n  let freq = 1;\n  for (let i = 0; i < octaves; i++) {\n    const n = 1 - Math.abs(valueNoise2D(x * freq, y * freq) * 2 - 1);\n    val += amp * n * n;\n    freq *= 2.08;\n    amp *= 0.5;\n  }\n  return val;\n}\n\n// Smooth C-infinity cumulative cornice step-down drops every 185m down the mountain!\n// Creates thrilling terraced alpine drops where the slope crests briefly then plunges steeply!\nfunction getCorniceDropsY(dist) {\n  if (dist <= 95) return 0;\n  const period = 185;\n  const shifted = dist - 140;\n  const k = Math.floor(shifted / period);\n  const dropAmp = 14.5; // dramatic 14.5m vertical plunge per terrace!\n  let total = Math.max(0, k) * -dropAmp;\n\n  // Evaluate nearby smooth tanh transitions around k and k+1 for exact C-infinity continuity\n  for (let stepIdx = Math.max(0, k - 1); stepIdx <= k + 1; stepIdx++) {\n    const center = 140 + stepIdx * period;\n    const t = (dist - center) / 17.5;\n    // Smooth drop from 0 -> -dropAmp centered at `center`\n    const s = 0.5 * (1 + Math.tanh(t));\n    // Subtract baseline step for indices already counted in `total`\n    if (stepIdx < Math.max(0, k)) {\n      total += (1 - s) * dropAmp;\n    } else {\n      total -= s * dropAmp;\n    }\n  }\n  return total;\n}\n\n// Exact analytical height of the dynamic alpine mountain\nexport function getTerrainHeight(x, z) {\n  const dist = -z;\n\n  // 1. Dynamic Base Steepness + Thrilling Cornice Plunge Terraces\n  let baseDrop;\n  if (dist >= 0) {\n    baseDrop =\n      -dist * 0.44 -\n      0.10 * smoothRamp(dist, 550, 220) -\n      0.11 * smoothRamp(dist, 1350, 260) +\n      getCorniceDropsY(dist);\n  } else {\n    baseDrop = -dist * 0.32;\n  }\n\n  // 2. Dramatic Giant Alpine Rollers & Undulating Powder Waves\n  const rollerScale = smoothstep(0, 70, dist);\n  const rollers =\n    (Math.sin(z * 0.036) * 4.4 +\n      Math.sin(z * 0.0155 + 0.85) * 6.8 +\n      Math.cos(z * 0.082) * 1.15) *\n    (0.35 + 0.65 * rollerScale);\n\n  const cx = getCenterX(z);\n  const dx = x - cx;\n  const absDx = Math.abs(dx);\n  const halfW = getValleyHalfWidth(z);\n\n  // 3. Natural Super-G Banked Turns (outer wall of sharp mountain curves banks upward!)\n  const curvature = getCenterCurvature(z);\n  const bankTilt = Math.max(-0.24, Math.min(0.24, curvature * 135));\n  const bankedCrossSlope = dx * bankTilt * Math.min(1, absDx / 16);\n\n  // 4. Sculpted Central Snow Spine (splits wide powder bowls into exhilarating twin half-pipe gullies!)\n  const spineStrength = getSpineIntensity(z);\n  let centralSpine = 0;\n  if (spineStrength > 0.005) {\n    const spineBell = Math.exp(-(dx * dx) / 72); // ~8.5m wide snow ridge crest down center\n    centralSpine = spineStrength * 4.9 * spineBell;\n  }\n\n  // 5. Organic Wind-Sculpted Snow Drifts, Side-Hits & Moguls\n  const driftFade = 1 - Math.min(0.6, Math.max(0, absDx - halfW) / 34);\n  const snowDrifts =\n    (Math.sin(dx * 0.13 + z * 0.028) * 1.55 +\n      Math.cos(dx * 0.068 - z * 0.022) * 1.35 +\n      Math.sin(dx * 0.27 + z * 0.072) * 0.42) *\n    driftFade;\n\n  // 6. Dynamic Asymmetric Canyon Walls (narrow steep rocky chutes vs sweeping open bowl rims!)\n  // Subtle asymmetry so left and right cliffs rise at varied organic heights\n  const asymShift = Math.sin(z * 0.0062 + 0.4) * 4.5;\n  const effHalfW = Math.max(12.5, halfW + (dx >= 0 ? asymShift : -asymShift));\n  const bankDist = Math.max(0, absDx - effHalfW);\n\n  // Narrow chutes have dramatic steep vertical walls; wide bowls have sweeping surfable half-pipe banks!\n  const wallSteepness = halfW < 20 ? 0.068 : 0.044;\n  const valleyBank = Math.pow(bankDist, 1.92) * wallSteepness;\n\n  // 7. Dramatic Craggy Alpine Cliff Faces & Rock Buttresses high on the canyon walls\n  let cliffCrags = 0;\n  if (bankDist > 9) {\n    const cliffFactor = Math.min(1, (bankDist - 9) / 16);\n    cliffCrags =\n      (Math.sin(x * 0.21 + z * 0.16) * 4.8 +\n        Math.cos(x * 0.105 - z * 0.24) * 6.5 +\n        Math.sin(x * 0.41 + z * 0.33) * 2.1) *\n      cliffFactor;\n  }\n\n  return (\n    baseDrop +\n    rollers +\n    bankedCrossSlope +\n    centralSpine +\n    snowDrifts +\n    valleyBank +\n    cliffCrags\n  );\n}\n\nconst _normalTmp = new THREE.Vector3();\n\nexport function getTerrainNormal(x, z, target = _normalTmp) {\n  const eps = 0.45;\n  const hL = getTerrainHeight(x - eps, z);\n  const hR = getTerrainHeight(x + eps, z);\n  const hD = getTerrainHeight(x, z - eps);\n  const hU = getTerrainHeight(x, z + eps);\n  target.set(hL - hR, 2 * eps, hD - hU).normalize();\n  return target;\n}\n\n// Real-time local downhill slope steepness in degrees at (x, z) for live HUD telemetry!\nexport function getLocalSlopeDegrees(x, z) {\n  const eps = 1.5;\n  const hBack = getTerrainHeight(x, z + eps);\n  const hFwd = getTerrainHeight(x, z - eps);\n  const grad = Math.max(0, (hBack - hFwd) / (2 * eps));\n  return Math.round((Math.atan(grad) * 180) / Math.PI);\n}\n\n// High-resolution procedural PBR snow maps (tileable height -> normal + roughness + albedo)\nfunction createSnowPBRMaps() {\n  const size = 512;\n  const heightField = new Float32Array(size * size);\n\n  for (let y = 0; y < size; y++) {\n    const v = y / size;\n    const ay = v * Math.PI * 2;\n    for (let x = 0; x < size; x++) {\n      const u = x / size;\n      const ax = u * Math.PI * 2;\n\n      const sastrugi =\n        Math.sin(ax * 3 + Math.sin(ay * 2) * 1.1) * 0.32 +\n        Math.sin(ax * 7 - ay * 3 + Math.cos(ax * 2) * 0.8) * 0.18 +\n        Math.cos(ay * 6 + Math.sin(ax * 4) * 0.7) * 0.14 +\n        Math.sin(ax * 15 + ay * 9) * 0.07;\n\n      const g1 = valueNoise2D(u * 32, v * 32) * 0.18;\n      const g2 = valueNoise2D(u * 64 + 11.3, v * 64 + 5.7) * 0.11;\n      const grain = (hash2(x * 1.7, y * 2.3) - 0.5) * 0.09;\n\n      heightField[y * size + x] = 0.5 + sastrugi * 0.32 + (g1 + g2 - 0.14) * 0.65 + grain;\n    }\n  }\n\n  const normalCanvas = document.createElement('canvas');\n  normalCanvas.width = size;\n  normalCanvas.height = size;\n  const nCtx = normalCanvas.getContext('2d');\n  const nImg = nCtx.createImageData(size, size);\n\n  const roughCanvas = document.createElement('canvas');\n  roughCanvas.width = size;\n  roughCanvas.height = size;\n  const rCtx = roughCanvas.getContext('2d');\n  const rImg = rCtx.createImageData(size, size);\n\n  const albedoCanvas = document.createElement('canvas');\n  albedoCanvas.width = size;\n  albedoCanvas.height = size;\n  const aCtx = albedoCanvas.getContext('2d');\n  const aImg = aCtx.createImageData(size, size);\n\n  const strength = 2.6;\n  for (let y = 0; y < size; y++) {\n    const ym = (y - 1 + size) % size;\n    const yp = (y + 1) % size;\n    for (let x = 0; x < size; x++) {\n      const xm = (x - 1 + size) % size;\n      const xp = (x + 1) % size;\n\n      const hL = heightField[y * size + xm];\n      const hR = heightField[y * size + xp];\n      const hD = heightField[ym * size + x];\n      const hU = heightField[yp * size + x];\n      const hC = heightField[y * size + x];\n\n      const dx = (hL - hR) * strength;\n      const dy = (hD - hU) * strength;\n      const invLen = 1 / Math.hypot(dx, dy, 1.0);\n\n      const idx = (y * size + x) * 4;\n      nImg.data[idx] = Math.round((dx * invLen * 0.5 + 0.5) * 255);\n      nImg.data[idx + 1] = Math.round((dy * invLen * 0.5 + 0.5) * 255);\n      nImg.data[idx + 2] = Math.round((invLen * 0.5 + 0.5) * 255);\n      nImg.data[idx + 3] = 255;\n\n      const sparkle = hash2(x * 5.3, y * 7.1) > 0.975 ? -0.35 : 0;\n      const roughVal = Math.max(0.18, Math.min(0.86, 0.52 + (0.5 - hC) * 0.45 + sparkle));\n      const rByte = Math.round(roughVal * 255);\n      rImg.data[idx] = rByte;\n      rImg.data[idx + 1] = rByte;\n      rImg.data[idx + 2] = rByte;\n      rImg.data[idx + 3] = 255;\n\n      const shade = Math.max(0.88, Math.min(1.0, 0.94 + (hC - 0.5) * 0.16));\n      aImg.data[idx] = Math.round(shade * 248);\n      aImg.data[idx + 1] = Math.round(shade * 252);\n      aImg.data[idx + 2] = Math.round(Math.min(255, shade * 258));\n      aImg.data[idx + 3] = 255;\n    }\n  }\n\n  nCtx.putImageData(nImg, 0, 0);\n  rCtx.putImageData(rImg, 0, 0);\n  aCtx.putImageData(aImg, 0, 0);\n\n  const setupTex = (canvas, isColor = false) => {\n    const tex = new THREE.CanvasTexture(canvas);\n    tex.wrapS = THREE.RepeatWrapping;\n    tex.wrapT = THREE.RepeatWrapping;\n    tex.repeat.set(22, 8);\n    tex.anisotropy = 8;\n    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;\n    return tex;\n  };\n\n  return {\n    normalMap: setupTex(normalCanvas, false),\n    roughnessMap: setupTex(roughCanvas, false),\n    albedoMap: setupTex(albedoCanvas, true)\n  };\n}\n\nexport class MountainTerrain {\n  constructor(scene) {\n    this.scene = scene;\n    this.group = new THREE.Group();\n    scene.add(this.group);\n\n    this.sunDirUniform = { value: new THREE.Vector3(0.45, 0.42, -0.78).normalize() };\n    this.sunColorUniform = { value: new THREE.Color('#fff6e5') };\n\n    const maps = createSnowPBRMaps();\n    this.snowMaps = maps;\n\n    this.material = new THREE.MeshStandardMaterial({\n      vertexColors: true,\n      map: maps.albedoMap,\n      normalMap: maps.normalMap,\n      normalScale: new THREE.Vector2(0.34, 0.34),\n      roughnessMap: maps.roughnessMap,\n      roughness: 0.74,\n      metalness: 0.04,\n      envMapIntensity: 0.9\n    });\n\n    // Inject view-dependent snow crystal micro-glints & cool glacial snow subsurface scattering\n    this.material.onBeforeCompile = (shader) => {\n      shader.uniforms.uSunDir = this.sunDirUniform;\n      shader.uniforms.uSunColor = this.sunColorUniform;\n\n      shader.vertexShader = shader.vertexShader\n        .replace(\n          '#include <common>',\n          `#include <common>\n          varying vec3 vTerrainWorldPos;\n          varying vec3 vTerrainWorldNormal;`\n        )\n        .replace(\n          '#include <worldpos_vertex>',\n          `#include <worldpos_vertex>\n          vTerrainWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n          vTerrainWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`\n        );\n\n      shader.fragmentShader = shader.fragmentShader\n        .replace(\n          '#include <common>',\n          `#include <common>\n          uniform vec3 uSunDir;\n          uniform vec3 uSunColor;\n          varying vec3 vTerrainWorldPos;\n          varying vec3 vTerrainWorldNormal;\n\n          float snowHash(vec3 p) {\n            p = fract(p * 0.3183099 + 0.1);\n            p *= 17.0;\n            return fract(p.x * p.y * p.z * (p.x + p.y + p.z));\n          }`\n        )\n        .replace(\n          '#include <dithering_fragment>',\n          `\n          vec3 vDir = normalize(cameraPosition - vTerrainWorldPos);\n          float camDist = length(cameraPosition - vTerrainWorldPos);\n          float snowMask = smoothstep(0.64, 0.86, vTerrainWorldNormal.y);\n          float distFade = 1.0 - smoothstep(14.0, 78.0, camDist);\n\n          if (snowMask > 0.01 && distFade > 0.01) {\n            vec3 cell = floor(vTerrainWorldPos * 3.4);\n            float rnd = snowHash(cell);\n            vec3 microN = normalize(vTerrainWorldNormal + vec3(\n              snowHash(cell + 13.7) - 0.5,\n              0.25,\n              snowHash(cell + 29.1) - 0.5\n            ) * 0.9);\n            vec3 halfVec = normalize(normalize(uSunDir) + vDir);\n            float specGlint = pow(max(dot(microN, halfVec), 0.0), 42.0);\n            float sparkle = smoothstep(0.84, 0.99, rnd) * specGlint * snowMask * distFade;\n            gl_FragColor.rgb += uSunColor * sparkle * 1.45;\n          }\n\n          float ndl = dot(normalize(vTerrainWorldNormal), normalize(uSunDir));\n          float sssWrap = clamp((ndl + 0.35) / 1.35, 0.0, 1.0);\n          gl_FragColor.rgb += vec3(0.032, 0.068, 0.108) * (1.0 - sssWrap) * snowMask * 0.58;\n\n          #include <dithering_fragment>`\n        );\n    };\n\n    this.chunks = [];\n    this.createChunks();\n\n    this.distantPeaks = this.createAlpineMassifRing();\n    scene.add(this.distantPeaks);\n\n    this.skyDome = this.createSkyDome();\n    scene.add(this.skyDome);\n  }\n\n  createChunks() {\n    for (let i = 0; i < NUM_CHUNKS; i++) {\n      const geo = new THREE.PlaneGeometry(\n        CHUNK_WIDTH,\n        CHUNK_LENGTH,\n        CHUNK_SEGMENTS_X,\n        CHUNK_SEGMENTS_Z\n      );\n      geo.rotateX(-Math.PI / 2);\n\n      const posCount = geo.attributes.position.count;\n      const colors = new Float32Array(posCount * 3);\n      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));\n\n      const mesh = new THREE.Mesh(geo, this.material);\n      mesh.receiveShadow = true;\n      mesh.castShadow = false;\n      this.group.add(mesh);\n\n      this.chunks.push({ mesh, geo, index: -9999 });\n    }\n  }\n\n  buildChunk(chunk, chunkIndex) {\n    chunk.index = chunkIndex;\n    const zStart = -(chunkIndex - 1) * CHUNK_LENGTH;\n\n    const pos = chunk.geo.attributes.position;\n    const col = chunk.geo.attributes.color;\n    const normal = new THREE.Vector3();\n\n    const snowBright = new THREE.Color('#fbfdff');\n    const snowMid = new THREE.Color('#d6e7f7');\n    const snowIceShadow = new THREE.Color('#95bce0');\n    const glacierIce = new THREE.Color('#7ec8f2');\n    const spineCrest = new THREE.Color('#ffffff');\n    const rockDark = new THREE.Color('#27313d');\n    const rockMid = new THREE.Color('#4d5b6c');\n    const rockSnowDust = new THREE.Color('#9cb2c8');\n    const tmpColor = new THREE.Color();\n    const snowCol = new THREE.Color();\n\n    const cols = CHUNK_SEGMENTS_X + 1;\n    const rows = CHUNK_SEGMENTS_Z + 1;\n\n    for (let r = 0; r < rows; r++) {\n      const tz = r / CHUNK_SEGMENTS_Z;\n      const wz = zStart - (1 - tz) * CHUNK_LENGTH;\n      const cx = getCenterX(wz);\n      const halfW = getValleyHalfWidth(wz);\n      const spineStr = getSpineIntensity(wz);\n\n      for (let c = 0; c < cols; c++) {\n        const tx = c / CHUNK_SEGMENTS_X - 0.5;\n        const wx = cx + tx * CHUNK_WIDTH;\n        const wy = getTerrainHeight(wx, wz);\n\n        const idx = r * cols + c;\n        pos.setXYZ(idx, wx, wy, wz);\n\n        getTerrainNormal(wx, wz, normal);\n        const dx = wx - cx;\n        const absDx = Math.abs(dx);\n\n        const sunDot = Math.max(0, Math.min(1, normal.x * 0.45 + normal.y * 0.78 + normal.z * 0.32));\n        const strata = fbm2D(wx * 0.08, wy * 0.15 + wz * 0.06, 3);\n\n        // Luminous sunlit snow vs rich glacier-blue shadowed troughs\n        snowCol\n          .copy(snowIceShadow)\n          .lerp(snowMid, Math.pow(sunDot, 0.72))\n          .lerp(snowBright, Math.pow(sunDot, 1.9) * 0.85);\n\n        // Exposed glacial blue ice sheen on ultra-steep downhill plunges (> 36°)\n        const forwardSteep = Math.max(0, -normal.z);\n        if (forwardSteep > 0.58 && absDx < halfW + 4) {\n          const iceMix = Math.min(0.45, (forwardSteep - 0.58) * 1.9 * (0.5 + strata * 0.7));\n          snowCol.lerp(glacierIce, iceMix);\n        }\n\n        // Bright sunlit snow crest highlight along central split-ridge spines\n        if (spineStr > 0.1 && absDx < 8.5) {\n          const crestHighlight = spineStr * Math.exp(-(dx * dx) / 30) * 0.24;\n          snowCol.lerp(spineCrest, crestHighlight);\n        }\n\n        // Dramatic exposed stratified granite on steep canyon walls (adapts dynamically to narrow chutes!)\n        const wallStart = halfW + 5;\n        const steepRockFactor = Math.max(0, (0.82 - normal.y) * 3.9);\n        const canyonFactor = Math.max(0, Math.min(1, (absDx - wallStart) / 13));\n        const rockMix = Math.max(\n          0,\n          Math.min(1, steepRockFactor * canyonFactor + (absDx > wallStart + 18 && normal.y < 0.85 ? 0.58 : 0))\n        );\n\n        if (rockMix > 0.01) {\n          tmpColor.copy(rockDark).lerp(rockMid, strata * 0.85 + sunDot * 0.25);\n          if (normal.y > 0.62) {\n            tmpColor.lerp(rockSnowDust, (normal.y - 0.62) * 2.1);\n          }\n          tmpColor.lerp(snowCol, 1 - rockMix);\n        } else {\n          tmpColor.copy(snowCol);\n        }\n\n        col.setXYZ(idx, tmpColor.r, tmpColor.g, tmpColor.b);\n      }\n    }\n\n    pos.needsUpdate = true;\n    col.needsUpdate = true;\n    chunk.geo.computeVertexNormals();\n    chunk.geo.computeBoundingSphere();\n  }\n\n  update(riderZ, onChunkRecycled) {\n    const currentChunk = Math.floor(-riderZ / CHUNK_LENGTH);\n    const minChunk = currentChunk - 1;\n    const maxChunk = currentChunk + NUM_CHUNKS - 2;\n\n    const existing = new Set(this.chunks.map((c) => c.index));\n    const needed = [];\n    for (let idx = minChunk; idx <= maxChunk; idx++) {\n      if (!existing.has(idx)) needed.push(idx);\n    }\n\n    if (needed.length > 0) {\n      for (const chunk of this.chunks) {\n        if (chunk.index < minChunk || chunk.index > maxChunk) {\n          const nextIdx = needed.shift();\n          if (nextIdx === undefined) break;\n          const oldIdx = chunk.index;\n          this.buildChunk(chunk, nextIdx);\n          if (onChunkRecycled) onChunkRecycled(nextIdx, oldIdx);\n        }\n      }\n    }\n\n    const cx = getCenterX(riderZ);\n    const cy = getTerrainHeight(cx, riderZ);\n    this.distantPeaks.position.set(cx, cy - 235, riderZ);\n    this.skyDome.position.set(cx, cy, riderZ);\n  }\n\n  createAlpineMassifRing() {\n    const group = new THREE.Group();\n\n    const massifMat = new THREE.MeshStandardMaterial({\n      vertexColors: true,\n      roughness: 0.88,\n      metalness: 0.03,\n      flatShading: false\n    });\n\n    const layers = [\n      { count: 11, arcSpan: Math.PI * 0.92, radiusMin: 440, radiusVar: 65, width: 210, depth: 150, heightMin: 215, heightVar: 115, yOffset: -30, hazeTint: 0.22 },\n      { count: 13, arcSpan: Math.PI * 1.12, radiusMin: 610, radiusVar: 85, width: 295, depth: 200, heightMin: 310, heightVar: 155, yOffset: -60, hazeTint: 0.48 }\n    ];\n\n    const rockDark = new THREE.Color('#2c3c4f');\n    const rockMid = new THREE.Color('#51667d');\n    const glacierBlue = new THREE.Color('#bfd8ee');\n    const snowPeak = new THREE.Color('#f4f9ff');\n    const aerialBlue = new THREE.Color('#a6c9e8');\n    const tmp = new THREE.Color();\n\n    layers.forEach((layer, lIdx) => {\n      for (let i = 0; i < layer.count; i++) {\n        const t = layer.count > 1 ? i / (layer.count - 1) - 0.5 : 0;\n        const angle = t * layer.arcSpan;\n        const radius = layer.radiusMin + ((i * 41 + lIdx * 17) % layer.radiusVar);\n        const px = Math.sin(angle) * radius;\n        const pz = -Math.cos(angle) * radius;\n        const peakH = layer.heightMin + ((i * 59 + lIdx * 31) % layer.heightVar);\n\n        const seg = 22;\n        const geo = new THREE.PlaneGeometry(layer.width, layer.depth, seg, seg);\n        geo.rotateX(-Math.PI / 2);\n\n        const pos = geo.attributes.position;\n        const seedX = i * 17.3 + lIdx * 43.1;\n        const seedZ = i * 29.7 + lIdx * 11.9;\n\n        for (let v = 0; v < pos.count; v++) {\n          const lx = pos.getX(v);\n          const lz = pos.getZ(v);\n          const nx = lx / (layer.width * 0.5);\n          const nz = lz / (layer.depth * 0.5);\n          const radial = Math.hypot(nx, nz);\n          const falloff = Math.max(0, 1 - radial);\n          const smoothFalloff = falloff * falloff * (3 - 2 * falloff);\n\n          const ridge = ridgedFbm2D(nx * 2.4 + seedX, nz * 2.4 + seedZ, 4);\n          const detail = fbm2D(nx * 5.2 + seedZ, nz * 5.2 + seedX, 3) * 0.25;\n          const h = peakH * smoothFalloff * (0.42 + ridge * 0.95 + detail);\n          pos.setY(v, h);\n        }\n\n        geo.computeVertexNormals();\n\n        const norm = geo.attributes.normal;\n        const colors = new Float32Array(pos.count * 3);\n\n        for (let v = 0; v < pos.count; v++) {\n          const vy = pos.getY(v);\n          const ny = norm.getY(v);\n          const nx = norm.getX(v);\n          const hNorm = Math.min(1, vy / (peakH * 0.85));\n\n          const snowAmount = Math.max(\n            0,\n            Math.min(1, (ny - 0.50) * 3.1 + (hNorm - 0.32) * 1.15)\n          );\n\n          const sunSide = Math.max(0, Math.min(1, 0.5 + nx * 0.55));\n          const rCol = tmp.copy(rockDark).lerp(rockMid, sunSide);\n          const sCol = glacierBlue.clone().lerp(snowPeak, Math.min(1, sunSide * 0.85 + hNorm * 0.25));\n          rCol.lerp(sCol, snowAmount);\n          rCol.lerp(aerialBlue, layer.hazeTint * (1 - hNorm * 0.35));\n\n          colors[v * 3] = rCol.r;\n          colors[v * 3 + 1] = rCol.g;\n          colors[v * 3 + 2] = rCol.b;\n        }\n\n        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));\n\n        const mesh = new THREE.Mesh(geo, massifMat);\n        mesh.position.set(px, layer.yOffset, pz);\n        mesh.rotation.y = -angle + (i % 2 === 0 ? 0.3 : -0.3);\n        group.add(mesh);\n      }\n    });\n\n    return group;\n  }\n\n  createSkyDome() {\n    const geo = new THREE.SphereGeometry(760, 40, 24);\n    const mat = new THREE.ShaderMaterial({\n      side: THREE.BackSide,\n      depthWrite: false,\n      uniforms: {\n        uTopColor: { value: new THREE.Color('#0c3b75') },\n        uMidColor: { value: new THREE.Color('#5ca6e0') },\n        uHorizonColor: { value: new THREE.Color('#dceeff') },\n        uSunColor: { value: new THREE.Color('#fff6dc') },\n        uSunDir: this.sunDirUniform,\n        uTime: { value: 0 }\n      },\n      vertexShader: `\n        varying vec3 vWorldDir;\n        void main() {\n          vWorldDir = normalize(position);\n          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n        }\n      `,\n      fragmentShader: `\n        uniform vec3 uTopColor;\n        uniform vec3 uMidColor;\n        uniform vec3 uHorizonColor;\n        uniform vec3 uSunColor;\n        uniform vec3 uSunDir;\n        uniform float uTime;\n        varying vec3 vWorldDir;\n\n        float hash21(vec2 p) {\n          p = fract(p * vec2(123.34, 456.21));\n          p += dot(p, p + 45.32);\n          return fract(p.x * p.y);\n        }\n\n        float noise2(vec2 p) {\n          vec2 i = floor(p);\n          vec2 f = fract(p);\n          f = f * f * (3.0 - 2.0 * f);\n          float a = hash21(i);\n          float b = hash21(i + vec2(1.0, 0.0));\n          float c = hash21(i + vec2(0.0, 1.0));\n          float d = hash21(i + vec2(1.0, 1.0));\n          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n        }\n\n        float fbmCloud(vec2 p) {\n          float v = 0.0;\n          float a = 0.5;\n          for (int i = 0; i < 4; i++) {\n            v += a * noise2(p);\n            p = p * 2.05 + vec2(3.1, 1.7);\n            a *= 0.5;\n          }\n          return v;\n        }\n\n        void main() {\n          vec3 d = normalize(vWorldDir);\n          float h = clamp(d.y, -0.15, 1.0);\n\n          vec3 col = mix(uHorizonColor, uMidColor, smoothstep(-0.04, 0.26, h));\n          col = mix(col, uTopColor, smoothstep(0.22, 0.85, h));\n\n          vec3 sunD = normalize(uSunDir);\n          float sunAmt = max(dot(d, sunD), 0.0);\n          col += uSunColor * pow(sunAmt, 8.0) * 0.24;\n          col += uSunColor * pow(sunAmt, 42.0) * 0.45;\n          col += vec3(1.0, 0.99, 0.94) * smoothstep(0.9978, 0.9994, sunAmt) * 1.4;\n\n          if (d.y > 0.03) {\n            vec2 uv = d.xz / (d.y + 0.24) * 1.35 + vec2(uTime * 0.008, -uTime * 0.004);\n            float c1 = fbmCloud(uv);\n            float c2 = fbmCloud(uv * 2.1 + vec2(4.2, -2.1));\n            float cloudMask = smoothstep(0.52, 0.78, c1 * 0.72 + c2 * 0.35) * smoothstep(0.03, 0.22, d.y) * (1.0 - smoothstep(0.65, 0.95, d.y));\n            vec3 cloudCol = mix(vec3(0.86, 0.92, 0.98), uSunColor * 1.08, pow(sunAmt, 3.0) * 0.7 + 0.25);\n            col = mix(col, cloudCol, cloudMask * 0.55);\n          }\n\n          gl_FragColor = vec4(col, 1.0);\n        }\n      `\n    });\n    return new THREE.Mesh(geo, mat);\n  }\n\n  updateAtmosphere(dist, sceneFog, sunLight, hemiLight, elapsedTime = 0) {\n    const tGold = Math.min(1, Math.max(0, (dist - 480) / 520));\n    const tSunset = Math.min(1, Math.max(0, (dist - 1250) / 600));\n\n    const topMorning = new THREE.Color('#0c3b75');\n    const topGold = new THREE.Color('#14366b');\n    const topSunset = new THREE.Color('#1a224d');\n\n    const midMorning = new THREE.Color('#63ace3');\n    const midGold = new THREE.Color('#80b0db');\n    const midSunset = new THREE.Color('#c47480');\n\n    const horMorning = new THREE.Color('#dceeff');\n    const horGold = new THREE.Color('#f7e3cb');\n    const horSunset = new THREE.Color('#ffba92');\n\n    const u = this.skyDome.material.uniforms;\n    u.uTopColor.value.copy(topMorning).lerp(topGold, tGold).lerp(topSunset, tSunset);\n    u.uMidColor.value.copy(midMorning).lerp(midGold, tGold).lerp(midSunset, tSunset);\n    u.uHorizonColor.value.copy(horMorning).lerp(horGold, tGold).lerp(horSunset, tSunset);\n    u.uTime.value = elapsedTime;\n\n    this.sunDirUniform.value\n      .set(0.46, 0.44 - tGold * 0.12 - tSunset * 0.14, -0.78)\n      .normalize();\n\n    const sunCol = new THREE.Color('#fff9ee')\n      .lerp(new THREE.Color('#ffe0ae'), tGold)\n      .lerp(new THREE.Color('#ffae7a'), tSunset);\n    this.sunColorUniform.value.copy(sunCol);\n\n    if (sceneFog) {\n      sceneFog.color.copy(u.uHorizonColor.value);\n    }\n    if (sunLight) {\n      sunLight.color.copy(sunCol);\n      sunLight.intensity = 2.45 - tSunset * 0.3;\n    }\n    if (hemiLight) {\n      hemiLight.color.copy(u.uMidColor.value);\n    }\n  }\n}\n","world.js":"import * as THREE from 'three';\nimport {\n  CHUNK_LENGTH,\n  getCenterX,\n  getValleyHalfWidth,\n  getSpineIntensity,\n  getTerrainHeight,\n  getTerrainNormal\n} from './terrain.js';\n\nfunction mulberry32(seed) {\n  let a = seed >>> 0;\n  return function () {\n    a |= 0;\n    a = (a + 0x6d2b79f5) | 0;\n    let t = Math.imul(a ^ (a >>> 15), 1 | a);\n    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;\n    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;\n  };\n}\n\nfunction hash2(x, y) {\n  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;\n  return s - Math.floor(s);\n}\n\n// ---- Procedural PBR Asset Textures ----\n\nfunction createBarkTexture() {\n  const w = 128, h = 256;\n  const canvas = document.createElement('canvas');\n  canvas.width = w; canvas.height = h;\n  const ctx = canvas.getContext('2d');\n  ctx.fillStyle = '#3b281c';\n  ctx.fillRect(0, 0, w, h);\n\n  for (let i = 0; i < 180; i++) {\n    const x = hash2(i, 1.3) * w;\n    const y = hash2(i, 4.7) * h;\n    const bw = 2 + hash2(i, 8.1) * 5;\n    const bh = 18 + hash2(i, 2.9) * 44;\n    const dark = hash2(i, 6.2) > 0.45;\n    ctx.fillStyle = dark ? 'rgba(22, 13, 8, 0.55)' : 'rgba(86, 62, 44, 0.45)';\n    ctx.fillRect(x, y, bw, bh);\n  }\n  const tex = new THREE.CanvasTexture(canvas);\n  tex.wrapS = THREE.RepeatWrapping;\n  tex.wrapT = THREE.RepeatWrapping;\n  tex.colorSpace = THREE.SRGBColorSpace;\n  return tex;\n}\n\nfunction createNeedleFoliageTexture() {\n  const size = 256;\n  const canvas = document.createElement('canvas');\n  canvas.width = size; canvas.height = size;\n  const ctx = canvas.getContext('2d');\n  ctx.fillStyle = '#143326';\n  ctx.fillRect(0, 0, size, size);\n\n  // Layered directional evergreen needles + subtle frost tips\n  for (let i = 0; i < 2400; i++) {\n    const x = hash2(i, 1.1) * size;\n    const y = hash2(i, 2.2) * size;\n    const len = 6 + hash2(i, 3.3) * 10;\n    const ang = (hash2(i, 4.4) - 0.5) * 1.1 + Math.PI * 0.5;\n    const shade = hash2(i, 5.5);\n    if (shade > 0.86) {\n      ctx.strokeStyle = 'rgba(210, 232, 245, 0.42)'; // delicate frost on outer needles\n    } else if (shade > 0.45) {\n      ctx.strokeStyle = 'rgba(34, 86, 62, 0.78)';\n    } else {\n      ctx.strokeStyle = 'rgba(13, 42, 30, 0.85)';\n    }\n    ctx.lineWidth = 1.5;\n    ctx.beginPath();\n    ctx.moveTo(x, y);\n    ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);\n    ctx.stroke();\n  }\n  const tex = new THREE.CanvasTexture(canvas);\n  tex.wrapS = THREE.RepeatWrapping;\n  tex.wrapT = THREE.RepeatWrapping;\n  tex.repeat.set(3, 2);\n  tex.colorSpace = THREE.SRGBColorSpace;\n  return tex;\n}\n\nfunction createGraniteTextures() {\n  const size = 256;\n  const hData = new Float32Array(size * size);\n  const colCanvas = document.createElement('canvas');\n  colCanvas.width = size; colCanvas.height = size;\n  const cCtx = colCanvas.getContext('2d');\n  const cImg = cCtx.createImageData(size, size);\n\n  const normCanvas = document.createElement('canvas');\n  normCanvas.width = size; normCanvas.height = size;\n  const nCtx = normCanvas.getContext('2d');\n  const nImg = nCtx.createImageData(size, size);\n\n  for (let y = 0; y < size; y++) {\n    for (let x = 0; x < size; x++) {\n      const u = (x / size) * Math.PI * 2;\n      const v = (y / size) * Math.PI * 2;\n      const strata =\n        Math.sin(v * 5 + Math.sin(u * 2) * 1.3) * 0.3 +\n        Math.cos(u * 4 - v * 3) * 0.22 +\n        (hash2(x * 1.3, y * 1.7) - 0.5) * 0.35;\n      const crack = Math.abs(Math.sin(u * 3 + v * 2 + Math.sin(v * 4) * 0.6));\n      const h = 0.5 + strata * 0.45 - (crack < 0.08 ? 0.35 : 0);\n      hData[y * size + x] = h;\n\n      const base = Math.max(36, Math.min(138, Math.round(74 + (h - 0.5) * 85)));\n      const idx = (y * size + x) * 4;\n      cImg.data[idx] = Math.round(base * 0.92);\n      cImg.data[idx + 1] = Math.round(base * 0.98);\n      cImg.data[idx + 2] = Math.round(base * 1.08);\n      cImg.data[idx + 3] = 255;\n    }\n  }\n\n  for (let y = 0; y < size; y++) {\n    const ym = (y - 1 + size) % size;\n    const yp = (y + 1) % size;\n    for (let x = 0; x < size; x++) {\n      const xm = (x - 1 + size) % size;\n      const xp = (x + 1) % size;\n      const dx = (hData[y * size + xm] - hData[y * size + xp]) * 3.8;\n      const dy = (hData[ym * size + x] - hData[yp * size + x]) * 3.8;\n      const inv = 1 / Math.hypot(dx, dy, 1);\n      const idx = (y * size + x) * 4;\n      nImg.data[idx] = Math.round((dx * inv * 0.5 + 0.5) * 255);\n      nImg.data[idx + 1] = Math.round((dy * inv * 0.5 + 0.5) * 255);\n      nImg.data[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);\n      nImg.data[idx + 3] = 255;\n    }\n  }\n\n  cCtx.putImageData(cImg, 0, 0);\n  nCtx.putImageData(nImg, 0, 0);\n\n  const map = new THREE.CanvasTexture(colCanvas);\n  map.wrapS = map.wrapT = THREE.RepeatWrapping;\n  map.colorSpace = THREE.SRGBColorSpace;\n  const normalMap = new THREE.CanvasTexture(normCanvas);\n  normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;\n  return { map, normalMap };\n}\n\nfunction createCorduroyTexture() {\n  const size = 256;\n  const canvas = document.createElement('canvas');\n  canvas.width = size; canvas.height = size;\n  const ctx = canvas.getContext('2d');\n  ctx.fillStyle = '#eff6ff';\n  ctx.fillRect(0, 0, size, size);\n\n  // Groomed ski-resort snowcat corduroy grooves running along the kicker\n  for (let x = 0; x < size; x += 6) {\n    ctx.fillStyle = 'rgba(162, 194, 224, 0.32)';\n    ctx.fillRect(x, 0, 2, size);\n    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';\n    ctx.fillRect(x + 2, 0, 2, size);\n  }\n  const tex = new THREE.CanvasTexture(canvas);\n  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;\n  tex.repeat.set(3, 3);\n  tex.colorSpace = THREE.SRGBColorSpace;\n  return tex;\n}\n\nfunction createTimberTexture() {\n  const size = 256;\n  const canvas = document.createElement('canvas');\n  canvas.width = size; canvas.height = size;\n  const ctx = canvas.getContext('2d');\n  ctx.fillStyle = '#5c3c28';\n  ctx.fillRect(0, 0, size, size);\n  for (let y = 0; y < size; y += 24) {\n    ctx.fillStyle = y % 48 === 0 ? 'rgba(112, 76, 49, 0.35)' : 'rgba(72, 46, 29, 0.35)';\n    ctx.fillRect(0, y, size, 22);\n    ctx.fillStyle = 'rgba(26, 15, 9, 0.72)';\n    ctx.fillRect(0, y + 22, size, 2);\n  }\n  const tex = new THREE.CanvasTexture(canvas);\n  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;\n  tex.colorSpace = THREE.SRGBColorSpace;\n  return tex;\n}\n\n// Sculpt organic scalloped drooping spruce bough tier (way more realistic than plain cones!)\nfunction createSpruceBoughGeometry(radius, height, lobes, seed) {\n  const geo = new THREE.ConeGeometry(radius, height, 18, 4, false);\n  const pos = geo.attributes.position;\n  for (let i = 0; i < pos.count; i++) {\n    let x = pos.getX(i);\n    let y = pos.getY(i);\n    let z = pos.getZ(i);\n    const r = Math.hypot(x, z);\n    if (r > 0.05) {\n      const ang = Math.atan2(z, x);\n      const hNorm = (y + height * 0.5) / height; // 0 at bottom rim -> 1 at tip\n      const droop = (1 - hNorm) * (1 - hNorm);\n      // Organic radiating spruce branches + irregular jitter\n      const branchWave = 1 + Math.sin(ang * lobes + seed) * 0.19 * droop + Math.cos(ang * (lobes * 2 - 1) - seed) * 0.08 * droop;\n      const tipDroopY = -Math.pow(r / radius, 1.5) * 0.42 * droop;\n      x *= branchWave;\n      z *= branchWave;\n      y += tipDroopY;\n      pos.setXYZ(i, x, y, z);\n    }\n  }\n  geo.computeVertexNormals();\n  return geo;\n}\n\n// Sculpt natural snow pillow draped atop a spruce bough tier\nfunction createSnowBoughGeometry(radius, height, lobes, seed) {\n  const geo = new THREE.ConeGeometry(radius * 0.94, height * 0.62, 18, 3, false);\n  const pos = geo.attributes.position;\n  for (let i = 0; i < pos.count; i++) {\n    let x = pos.getX(i);\n    let y = pos.getY(i);\n    let z = pos.getZ(i);\n    const r = Math.hypot(x, z);\n    if (r > 0.05) {\n      const ang = Math.atan2(z, x);\n      const hNorm = (y + height * 0.31) / (height * 0.62);\n      const droop = (1 - hNorm);\n      const wave = 1 + Math.sin(ang * lobes + seed) * 0.18 * droop;\n      x *= wave;\n      z *= wave;\n      y -= Math.pow(r / radius, 1.4) * 0.28 * droop;\n      pos.setXYZ(i, x, y, z);\n    }\n  }\n  geo.computeVertexNormals();\n  return geo;\n}\n\n// Sculpt realistic fractured alpine granite boulder with vertex-blended snow cap on upward faces\nfunction createBoulderGeometry(seed) {\n  const geo = new THREE.IcosahedronGeometry(1.0, 2);\n  const pos = geo.attributes.position;\n  for (let i = 0; i < pos.count; i++) {\n    const vx = pos.getX(i);\n    const vy = pos.getY(i);\n    const vz = pos.getZ(i);\n    const n1 = Math.sin(vx * 3.1 + seed) * Math.cos(vy * 2.7 - seed * 0.7) * Math.sin(vz * 3.5 + seed * 1.3);\n    const n2 = Math.cos(vx * 6.3 - vz * 5.2 + seed) * 0.35;\n    const crag = 0.88 + n1 * 0.24 + n2 * 0.12;\n    // Flatten underside slightly so boulder anchors into the snow naturally\n    const ySquash = vy < -0.25 ? vy * 0.65 : vy;\n    pos.setXYZ(i, vx * crag, ySquash * crag, vz * crag);\n  }\n  geo.computeVertexNormals();\n\n  const norm = geo.attributes.normal;\n  const colors = new Float32Array(pos.count * 3);\n  const rockTint = new THREE.Color('#7d8794');\n  const snowTint = new THREE.Color('#f6fbff');\n  const tmp = new THREE.Color();\n\n  for (let i = 0; i < pos.count; i++) {\n    const ny = norm.getY(i);\n    const snowMask = Math.max(0, Math.min(1, (ny - 0.42) * 3.2));\n    tmp.copy(rockTint).lerp(snowTint, snowMask);\n    colors[i * 3] = tmp.r;\n    colors[i * 3 + 1] = tmp.g;\n    colors[i * 3 + 2] = tmp.b;\n  }\n  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));\n  return geo;\n}\n\nexport class AlpineWorld {\n  constructor(scene) {\n    this.scene = scene;\n    this.chunkObjects = new Map();\n    this.ramps = [];\n    this.obstacles = [];\n    this.gates = [];\n    this.animatedFlags = [];\n\n    this.initSharedAssets();\n    this.initParticles();\n    this.initTrailRibbon();\n    this.initFallingSnow();\n  }\n\n  initSharedAssets() {\n    const barkTex = createBarkTexture();\n    const needleTex = createNeedleFoliageTexture();\n    const granite = createGraniteTextures();\n    const corduroyTex = createCorduroyTexture();\n    const timberTex = createTimberTexture();\n\n    this.matTrunk = new THREE.MeshStandardMaterial({\n      map: barkTex,\n      roughness: 0.94,\n      metalness: 0.02\n    });\n    this.matSpruce = new THREE.MeshStandardMaterial({\n      map: needleTex,\n      color: '#d8efe4',\n      roughness: 0.86,\n      metalness: 0.02\n    });\n    this.matSnowPillow = new THREE.MeshStandardMaterial({\n      color: '#f4f9ff',\n      roughness: 0.62,\n      metalness: 0.03,\n      envMapIntensity: 0.85\n    });\n    this.matBoulder = new THREE.MeshStandardMaterial({\n      vertexColors: true,\n      map: granite.map,\n      normalMap: granite.normalMap,\n      normalScale: new THREE.Vector2(1.1, 1.1),\n      roughness: 0.84,\n      metalness: 0.06\n    });\n    this.matRampSnow = new THREE.MeshStandardMaterial({\n      map: corduroyTex,\n      color: '#f7fbff',\n      roughness: 0.56,\n      metalness: 0.04,\n      envMapIntensity: 0.9\n    });\n    this.matFlagOrange = new THREE.MeshStandardMaterial({\n      color: '#ff4b1a',\n      emissive: '#ff3800',\n      emissiveIntensity: 0.28,\n      roughness: 0.55,\n      side: THREE.DoubleSide\n    });\n    this.matFlagCyan = new THREE.MeshStandardMaterial({\n      color: '#0ea5e9',\n      emissive: '#0284c7',\n      emissiveIntensity: 0.32,\n      roughness: 0.55,\n      side: THREE.DoubleSide\n    });\n    this.matPole = new THREE.MeshStandardMaterial({\n      color: '#f1f5f9',\n      roughness: 0.25,\n      metalness: 0.45\n    });\n    this.matPoleBase = new THREE.MeshStandardMaterial({\n      color: '#1e293b',\n      roughness: 0.5,\n      metalness: 0.35\n    });\n    this.matGateBeam = new THREE.MeshBasicMaterial({\n      color: '#38bdf8',\n      transparent: true,\n      opacity: 0.36,\n      side: THREE.DoubleSide,\n      depthWrite: false\n    });\n    this.matWood = new THREE.MeshStandardMaterial({\n      map: timberTex,\n      roughness: 0.88\n    });\n    this.matStone = new THREE.MeshStandardMaterial({\n      map: granite.map,\n      normalMap: granite.normalMap,\n      roughness: 0.9\n    });\n    this.matWindowGlow = new THREE.MeshStandardMaterial({\n      color: '#ffe29c',\n      emissive: '#ffae38',\n      emissiveIntensity: 2.2,\n      roughness: 0.2\n    });\n    this.matSteel = new THREE.MeshStandardMaterial({\n      color: '#475569',\n      roughness: 0.38,\n      metalness: 0.78\n    });\n\n    // Pre-build 3 organic multi-tier spruce tree templates (geometry shared cleanly!)\n    this.geoTrunk = new THREE.CylinderGeometry(0.16, 0.38, 3.2, 8);\n    this.spruceTiers = [\n      { r: 2.35, h: 2.6, y: 2.6, snowY: 3.18, lobes: 7 },\n      { r: 2.0, h: 2.4, y: 4.15, snowY: 4.68, lobes: 7 },\n      { r: 1.62, h: 2.25, y: 5.55, snowY: 6.02, lobes: 6 },\n      { r: 1.22, h: 2.0, y: 6.85, snowY: 7.25, lobes: 6 },\n      { r: 0.82, h: 1.7, y: 8.0, snowY: 8.32, lobes: 5 }\n    ];\n    this.spruceTemplates = [0, 1, 2].map((v) =>\n      this.spruceTiers.map((t, idx) => ({\n        bough: createSpruceBoughGeometry(t.r, t.h, t.lobes, v * 2.1 + idx * 1.4),\n        snow: createSnowBoughGeometry(t.r, t.h, t.lobes, v * 2.1 + idx * 1.4),\n        y: t.y,\n        snowY: t.snowY\n      }))\n    );\n\n    // Pre-build 3 realistic granite boulder variations\n    this.boulderGeos = [\n      createBoulderGeometry(1.2),\n      createBoulderGeometry(4.7),\n      createBoulderGeometry(9.3)\n    ];\n\n    this.geoPole = new THREE.CylinderGeometry(0.065, 0.075, 4.4, 10);\n    this.geoPoleBase = new THREE.CylinderGeometry(0.14, 0.16, 0.35, 10);\n    this.geoFlag = new THREE.PlaneGeometry(1.18, 0.68, 4, 2);\n  }\n\n  createPineTree(scale = 1, variant = 0) {\n    const g = new THREE.Group();\n    const tpl = this.spruceTemplates[variant % this.spruceTemplates.length];\n\n    const trunk = new THREE.Mesh(this.geoTrunk, this.matTrunk);\n    trunk.position.y = 1.45;\n    trunk.castShadow = true;\n    trunk.receiveShadow = true;\n    g.add(trunk);\n\n    for (let i = 0; i < tpl.length; i++) {\n      const layer = tpl[i];\n      const bough = new THREE.Mesh(layer.bough, this.matSpruce);\n      bough.position.y = layer.y;\n      bough.rotation.y = i * 0.72;\n      bough.castShadow = true;\n      bough.receiveShadow = true;\n      g.add(bough);\n\n      const snow = new THREE.Mesh(layer.snow, this.matSnowPillow);\n      snow.position.y = layer.snowY;\n      snow.rotation.y = i * 0.72;\n      snow.receiveShadow = true;\n      g.add(snow);\n    }\n\n    g.scale.setScalar(scale);\n    return g;\n  }\n\n  createBoulder(scaleX, scaleY, scaleZ, rotY, variant = 0) {\n    const geo = this.boulderGeos[variant % this.boulderGeos.length];\n    const rock = new THREE.Mesh(geo, this.matBoulder);\n    rock.scale.set(scaleX, scaleY, scaleZ);\n    rock.rotation.set(0.08, rotY, 0.06);\n    rock.position.y = scaleY * 0.45;\n    rock.castShadow = true;\n    rock.receiveShadow = true;\n    return rock;\n  }\n\n  createJumpRamp(x, z, width, length, height) {\n    const segX = 12;\n    const segZ = 16;\n    const geo = new THREE.PlaneGeometry(width, length, segX, segZ);\n    geo.rotateX(-Math.PI / 2);\n\n    const pos = geo.attributes.position;\n    for (let i = 0; i < pos.count; i++) {\n      const lx = pos.getX(i);\n      const lz = pos.getZ(i);\n      const wx = x + lx;\n      const wz = z + lz;\n      const baseH = getTerrainHeight(wx, wz);\n\n      const u = (length * 0.5 - lz) / length;\n      const edgeTaper = 1 - Math.pow(Math.abs(lx) / (width * 0.5), 3.4);\n\n      let rampLift;\n      if (u < 0.88) {\n        const t = u / 0.88;\n        rampLift = height * (t * t * 0.82 + t * 0.18);\n      } else {\n        const t = (u - 0.88) / 0.12;\n        rampLift = height * (1 - t * t);\n      }\n      pos.setXYZ(i, wx, baseH + rampLift * Math.max(0, edgeTaper) + 0.05, wz);\n    }\n    geo.computeVertexNormals();\n\n    const g = new THREE.Group();\n    const rampMesh = new THREE.Mesh(geo, this.matRampSnow);\n    rampMesh.receiveShadow = true;\n    rampMesh.castShadow = true;\n    g.add(rampMesh);\n\n    const lipZ = z - length * 0.38;\n    for (const side of [-1, 1]) {\n      const px = x + side * (width * 0.52);\n      const py = getTerrainHeight(px, lipZ);\n\n      const base = new THREE.Mesh(this.geoPoleBase, this.matPoleBase);\n      base.position.set(px, py + 0.15, lipZ);\n      g.add(base);\n\n      const pole = new THREE.Mesh(this.geoPole, this.matPole);\n      pole.position.set(px, py + 2.15, lipZ);\n      pole.castShadow = true;\n      g.add(pole);\n\n      const flag = new THREE.Mesh(this.geoFlag, this.matFlagOrange);\n      flag.position.set(px - side * 0.58, py + 3.85, lipZ);\n      flag.castShadow = true;\n      g.add(flag);\n      this.animatedFlags.push({ mesh: flag, phase: px * 0.3 + lipZ * 0.1 });\n    }\n\n    // Crisp alpine safety paint strip along kicker takeoff lip\n    const lipBarGeo = new THREE.BoxGeometry(width * 0.84, 0.11, 0.48);\n    const lipBar = new THREE.Mesh(lipBarGeo, this.matFlagOrange);\n    const lipY = getTerrainHeight(x, lipZ) + height * 0.96;\n    lipBar.position.set(x, lipY, lipZ);\n    g.add(lipBar);\n\n    return g;\n  }\n\n  createSlalomGate(x, z, width) {\n    const g = new THREE.Group();\n    const halfW = width * 0.5;\n    const leftY = getTerrainHeight(x - halfW, z);\n    const rightY = getTerrainHeight(x + halfW, z);\n    const midY = getTerrainHeight(x, z);\n\n    for (const side of [-1, 1]) {\n      const px = x + side * halfW;\n      const py = side < 0 ? leftY : rightY;\n\n      const base = new THREE.Mesh(this.geoPoleBase, this.matPoleBase);\n      base.position.set(px, py + 0.18, z);\n      g.add(base);\n\n      const pole = new THREE.Mesh(this.geoPole, this.matPole);\n      pole.scale.set(1.15, 1.38, 1.15);\n      pole.position.set(px, py + 2.9, z);\n      pole.castShadow = true;\n      g.add(pole);\n\n      const flag = new THREE.Mesh(this.geoFlag, side < 0 ? this.matFlagCyan : this.matFlagOrange);\n      flag.scale.set(1.3, 1.25, 1);\n      flag.position.set(px - side * 0.74, py + 5.15, z);\n      flag.castShadow = true;\n      g.add(flag);\n      this.animatedFlags.push({ mesh: flag, phase: px * 0.25 + z * 0.15 });\n    }\n\n    const beamGeo = new THREE.PlaneGeometry(width, 0.72);\n    const beam = new THREE.Mesh(beamGeo, this.matGateBeam.clone());\n    beam.position.set(x, midY + 4.85, z);\n    g.add(beam);\n\n    g.userData.beam = beam;\n    return g;\n  }\n\n  createChalet(x, z, rotY) {\n    const g = new THREE.Group();\n    const y = getTerrainHeight(x, z);\n\n    // Stone foundation\n    const found = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.6, 6.4), this.matStone);\n    found.position.y = 0.6;\n    found.castShadow = true;\n    found.receiveShadow = true;\n    g.add(found);\n\n    // Timber chalet walls\n    const body = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.8, 5.8), this.matWood);\n    body.position.y = 3.2;\n    body.castShadow = true;\n    body.receiveShadow = true;\n    g.add(body);\n\n    // Overhanging alpine gable roof blanketed in thick snow\n    const roofTimber = new THREE.Mesh(new THREE.ConeGeometry(6.3, 3.2, 4), this.matWood);\n    roofTimber.rotation.y = Math.PI / 4;\n    roofTimber.position.y = 6.5;\n    roofTimber.castShadow = true;\n    g.add(roofTimber);\n\n    const roofSnow = new THREE.Mesh(new THREE.ConeGeometry(6.45, 3.15, 4), this.matSnowPillow);\n    roofSnow.rotation.y = Math.PI / 4;\n    roofSnow.position.y = 6.72;\n    roofSnow.castShadow = true;\n    roofSnow.receiveShadow = true;\n    g.add(roofSnow);\n\n    // Stone chimney\n    const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.8, 0.95), this.matStone);\n    chimney.position.set(1.9, 6.9, -0.8);\n    chimney.castShadow = true;\n    g.add(chimney);\n\n    // Warm glowing cabin windows (triggers subtle warm bloom!)\n    for (const wx of [-1.85, 0, 1.85]) {\n      const win = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.15), this.matWindowGlow);\n      win.position.set(wx, 3.25, 2.93);\n      g.add(win);\n    }\n\n    g.position.set(x, y - 0.8, z);\n    g.rotation.y = rotY;\n    return g;\n  }\n\n  createLiftTower(x, z) {\n    const g = new THREE.Group();\n    const y = getTerrainHeight(x, z);\n\n    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 13.5, 10), this.matSteel);\n    mast.position.y = 6.5;\n    mast.castShadow = true;\n    g.add(mast);\n\n    const cross = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.45, 0.48), this.matSteel);\n    cross.position.y = 12.6;\n    cross.castShadow = true;\n    g.add(cross);\n\n    for (const sx of [-2.4, 2.4]) {\n      const sheave = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.16, 12), this.matSteel);\n      sheave.rotation.z = Math.PI / 2;\n      sheave.position.set(sx, 12.3, 0);\n      g.add(sheave);\n    }\n\n    g.position.set(x, y - 0.5, z);\n    return g;\n  }\n\n  onChunkRecycled(newChunkIndex, oldChunkIndex) {\n    if (this.chunkObjects.has(oldChunkIndex)) {\n      const old = this.chunkObjects.get(oldChunkIndex);\n      this.scene.remove(old.group);\n      this.chunkObjects.delete(oldChunkIndex);\n    }\n\n    this.populateChunk(newChunkIndex);\n    this.rebuildFlatLists();\n  }\n\n  populateChunk(chunkIndex) {\n    const group = new THREE.Group();\n    const obstacles = [];\n    const ramps = [];\n    const gates = [];\n\n    const zStart = -(chunkIndex - 1) * CHUNK_LENGTH;\n    const rng = mulberry32(chunkIndex * 7919 + 1337);\n\n    // 1. Lush organic alpine spruce forest dynamically hugging narrow chutes & wide bowl rims!\n    const edgeTreeCount = 20;\n    for (let i = 0; i < edgeTreeCount; i++) {\n      const side = i % 2 === 0 ? -1 : 1;\n      const wz = zStart - rng() * CHUNK_LENGTH;\n      const cx = getCenterX(wz);\n      const halfW = getValleyHalfWidth(wz);\n      const offset = halfW + 2.5 + rng() * 24;\n      const wx = cx + side * offset;\n      const wy = getTerrainHeight(wx, wz);\n\n      const scale = 0.95 + rng() * 1.15;\n      const tree = this.createPineTree(scale, i);\n      tree.position.set(wx, wy - 0.45, wz);\n      tree.rotation.set((rng() - 0.5) * 0.08, rng() * Math.PI * 2, (rng() - 0.5) * 0.08);\n      group.add(tree);\n\n      if (offset < halfW + 10) {\n        obstacles.push({\n          type: 'tree',\n          x: wx,\n          z: wz,\n          y: wy,\n          radius: 1.05 * scale,\n          nearMissed: false\n        });\n      }\n    }\n\n    // Scenic alpine chalets & ski-lift pylons along dynamic high canyon ridges\n    if (chunkIndex >= 2 && chunkIndex % 5 === 0) {\n      const side = chunkIndex % 10 === 0 ? -1 : 1;\n      const wz = zStart - CHUNK_LENGTH * 0.5;\n      const cx = getCenterX(wz);\n      const halfW = getValleyHalfWidth(wz);\n      const chalet = this.createChalet(cx + side * (halfW + 14), wz, side < 0 ? 0.65 : -0.65);\n      group.add(chalet);\n    } else if (chunkIndex >= 1 && chunkIndex % 3 === 0) {\n      const wz = zStart - CHUNK_LENGTH * 0.5;\n      const cx = getCenterX(wz);\n      const halfW = getValleyHalfWidth(wz);\n      const lift = this.createLiftTower(cx + halfW + 11, wz);\n      group.add(lift);\n    }\n\n    if (chunkIndex <= 0) {\n      if (chunkIndex === 0) {\n        const cx = getCenterX(-14);\n        const startGate = this.createSlalomGate(cx, -14, 12);\n        group.add(startGate);\n        gates.push({ x: cx, z: -14, width: 12, passed: false, group: startGate });\n      }\n      this.scene.add(group);\n      this.chunkObjects.set(chunkIndex, { group, obstacles, ramps, gates });\n      return;\n    }\n\n    const dist = chunkIndex * CHUNK_LENGTH;\n    const difficulty = Math.min(1, dist / 1800);\n    const midZ = zStart - CHUNK_LENGTH * 0.5;\n    const midHalfW = getValleyHalfWidth(midZ);\n    const midSpine = getSpineIntensity(midZ);\n\n    // Safe carving corridor automatically threads one side of twin-ridge spines & stays inside narrow chutes!\n    const safeOffset = midSpine > 0.35\n      ? (chunkIndex % 2 === 0 ? 1 : -1) * Math.min(11, midHalfW * 0.45)\n      : Math.sin(chunkIndex * 1.45) * Math.min(11, midHalfW * 0.44);\n\n    // 2. Groomed Snow Kicker Jump Ramp (starts at chunk 2 so opening drop has clean powder carving first!)\n    let rampZone = null;\n    if (chunkIndex >= 2 && (chunkIndex % 2 === 1 || rng() < 0.35)) {\n      const wz = zStart - (16 + rng() * 18);\n      const cx = getCenterX(wz);\n      const hw = getValleyHalfWidth(wz);\n      const rx = cx + Math.max(-hw + 6, Math.min(hw - 6, safeOffset * 0.65 + (rng() - 0.5) * 10));\n      const rWidth = 7.2 + rng() * 2.0;\n      const rLength = 12.5 + rng() * 2.5;\n      const rHeight = 2.6 + difficulty * 0.9 + rng() * 0.7;\n\n      const rampMesh = this.createJumpRamp(rx, wz, rWidth, rLength, rHeight);\n      group.add(rampMesh);\n\n      const rampData = { x: rx, z: wz, width: rWidth, length: rLength, height: rHeight };\n      ramps.push(rampData);\n      rampZone = rampData;\n    }\n\n    // 3. World Cup Slalom Speed Gate\n    if (chunkIndex >= 2 && chunkIndex % 2 === 0) {\n      const wz = zStart - (20 + rng() * 14);\n      const cx = getCenterX(wz);\n      const hw = getValleyHalfWidth(wz);\n      const gx = cx + Math.max(-hw + 7, Math.min(hw - 7, safeOffset * 0.8 + (rng() - 0.5) * 8));\n      const gWidth = Math.min(hw * 0.95, 11.2 - difficulty * 1.4);\n      const gateMesh = this.createSlalomGate(gx, wz, gWidth);\n      group.add(gateMesh);\n      gates.push({ x: gx, z: wz, width: gWidth, passed: false, group: gateMesh });\n    }\n\n    // 4. Mid-slope obstacles scaled naturally to dynamic valley width (clearer in tight chutes, richer in wide bowls!)\n    const widthScale = Math.max(0.45, midHalfW / 24);\n    const obstacleCount = Math.floor((3 + difficulty * 5 + rng() * 2.5) * widthScale);\n    for (let i = 0; i < obstacleCount; i++) {\n      const wz = zStart - (3 + rng() * (CHUNK_LENGTH - 6));\n      const cx = getCenterX(wz);\n      const hw = getValleyHalfWidth(wz);\n      const ox = cx + (rng() - 0.5) * (hw * 1.85);\n\n      if (rampZone) {\n        const dxR = Math.abs(ox - rampZone.x);\n        const dzR = wz - rampZone.z;\n        if (dxR < rampZone.width * 0.9 + 4 && dzR < 16 && dzR > -38) continue;\n      }\n\n      let nearGate = false;\n      for (const gt of gates) {\n        if (Math.abs(ox - gt.x) < gt.width * 0.72 + 3.5 && Math.abs(wz - gt.z) < 12) {\n          nearGate = true;\n          break;\n        }\n      }\n      if (nearGate) continue;\n\n      // Generous wide clear carving ribbon so beginners always have clean sightlines\n      if (Math.abs(ox - (cx + safeOffset)) < 6.8) continue;\n\n      let overlaps = false;\n      for (const ob of obstacles) {\n        const ddx = ox - ob.x;\n        const ddz = wz - ob.z;\n        if (ddx * ddx + ddz * ddz < 30) {\n          overlaps = true;\n          break;\n        }\n      }\n      if (overlaps) continue;\n\n      const wy = getTerrainHeight(ox, wz);\n      const isBoulder = rng() < 0.34 + difficulty * 0.14;\n\n      if (isBoulder) {\n        const sx = 1.55 + rng() * 1.45;\n        const sy = 1.1 + rng() * 1.1;\n        const sz = 1.55 + rng() * 1.45;\n        const boulder = this.createBoulder(sx, sy, sz, rng() * Math.PI * 2, i);\n        boulder.position.set(ox, wy - 0.3, wz);\n        group.add(boulder);\n\n        obstacles.push({\n          type: 'rock',\n          x: ox,\n          z: wz,\n          y: wy,\n          radius: Math.max(sx, sz) * 0.8,\n          nearMissed: false\n        });\n      } else {\n        const scale = 0.85 + rng() * 0.65;\n        const tree = this.createPineTree(scale, i);\n        tree.position.set(ox, wy - 0.35, wz);\n        tree.rotation.set((rng() - 0.5) * 0.06, rng() * Math.PI * 2, (rng() - 0.5) * 0.06);\n        group.add(tree);\n\n        obstacles.push({\n          type: 'tree',\n          x: ox,\n          z: wz,\n          y: wy,\n          radius: 1.0 * scale,\n          nearMissed: false\n        });\n      }\n    }\n\n    this.scene.add(group);\n    this.chunkObjects.set(chunkIndex, { group, obstacles, ramps, gates });\n  }\n\n  rebuildFlatLists() {\n    this.ramps = [];\n    this.obstacles = [];\n    this.gates = [];\n    for (const data of this.chunkObjects.values()) {\n      for (const r of data.ramps) this.ramps.push(r);\n      for (const o of data.obstacles) this.obstacles.push(o);\n      for (const g of data.gates) this.gates.push(g);\n    }\n    // Keep animated flags pruned to currently mounted meshes\n    this.animatedFlags = this.animatedFlags.filter((f) => {\n      let cur = f.mesh;\n      while (cur.parent) cur = cur.parent;\n      return cur === this.scene;\n    });\n  }\n\n  updateAmbientWorld(elapsedTime) {\n    // Gentle alpine wind fluttering on course & ramp flags\n    for (let i = 0; i < this.animatedFlags.length; i++) {\n      const f = this.animatedFlags[i];\n      f.mesh.rotation.y = Math.sin(elapsedTime * 6.5 + f.phase) * 0.22;\n    }\n  }\n\n  getRampLiftAt(x, z) {\n    for (let i = 0; i < this.ramps.length; i++) {\n      const r = this.ramps[i];\n      const lx = x - r.x;\n      const lz = z - r.z;\n      if (Math.abs(lx) <= r.width * 0.5 && Math.abs(lz) <= r.length * 0.5) {\n        const u = (r.length * 0.5 - lz) / r.length;\n        if (u >= 0 && u <= 0.92) {\n          const t = Math.min(1, u / 0.88);\n          const edgeTaper = 1 - Math.pow(Math.abs(lx) / (r.width * 0.5), 3.4);\n          const lift = r.height * (t * t * 0.82 + t * 0.18) * Math.max(0, edgeTaper);\n          const launchSlope = (r.height / (r.length * 0.88)) * (1.64 * t + 0.18) * Math.max(0, edgeTaper);\n          return { lift, launchSlope, onLip: u > 0.72, ramp: r };\n        }\n      }\n    }\n    return null;\n  }\n\n  // ---- Billowing Volumetric-Style Powder Snow Spray Shader Particles ----\n  initParticles() {\n    this.maxParticles = 460;\n    this.particlePositions = new Float32Array(this.maxParticles * 3);\n    this.particleSizes = new Float32Array(this.maxParticles);\n    this.particleAlphas = new Float32Array(this.maxParticles);\n    this.particles = [];\n    for (let i = 0; i < this.maxParticles; i++) {\n      this.particles.push({\n        active: false,\n        x: 0,\n        y: -9999,\n        z: 0,\n        vx: 0,\n        vy: 0,\n        vz: 0,\n        life: 0,\n        maxLife: 0.65,\n        baseSize: 1.0\n      });\n      this.particlePositions[i * 3 + 1] = -9999;\n      this.particleSizes[i] = 0;\n      this.particleAlphas[i] = 0;\n    }\n\n    const geo = new THREE.BufferGeometry();\n    geo.setAttribute('position', new THREE.BufferAttribute(this.particlePositions, 3));\n    geo.setAttribute('aSize', new THREE.BufferAttribute(this.particleSizes, 1));\n    geo.setAttribute('aAlpha', new THREE.BufferAttribute(this.particleAlphas, 1));\n\n    // Soft organic powder cloud puff texture\n    const canvas = document.createElement('canvas');\n    canvas.width = 96;\n    canvas.height = 96;\n    const ctx = canvas.getContext('2d');\n    const grad = ctx.createRadialGradient(48, 48, 4, 48, 48, 46);\n    grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');\n    grad.addColorStop(0.38, 'rgba(238, 248, 255, 0.72)');\n    grad.addColorStop(0.72, 'rgba(205, 230, 250, 0.25)');\n    grad.addColorStop(1, 'rgba(195, 225, 248, 0)');\n    ctx.fillStyle = grad;\n    ctx.fillRect(0, 0, 96, 96);\n    this.snowPuffTex = new THREE.CanvasTexture(canvas);\n\n    const mat = new THREE.ShaderMaterial({\n      transparent: true,\n      depthWrite: false,\n      uniforms: {\n        uMap: { value: this.snowPuffTex },\n        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }\n      },\n      vertexShader: `\n        attribute float aSize;\n        attribute float aAlpha;\n        varying float vAlpha;\n        uniform float uPixelRatio;\n        void main() {\n          vAlpha = aAlpha;\n          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);\n          gl_PointSize = aSize * uPixelRatio * (260.0 / max(1.0, -mvPosition.z));\n          gl_Position = projectionMatrix * mvPosition;\n        }\n      `,\n      fragmentShader: `\n        uniform sampler2D uMap;\n        varying float vAlpha;\n        void main() {\n          vec4 tex = texture2D(uMap, gl_PointCoord);\n          if (tex.a * vAlpha < 0.01) discard;\n          gl_FragColor = vec4(tex.rgb, tex.a * vAlpha);\n        }\n      `\n    });\n\n    this.sprayPoints = new THREE.Points(geo, mat);\n    this.sprayPoints.frustumCulled = false;\n    this.scene.add(this.sprayPoints);\n    this.particleCursor = 0;\n  }\n\n  emitSpray(x, y, z, vx, vy, vz, count = 5, spread = 1.6) {\n    for (let i = 0; i < count; i++) {\n      const p = this.particles[this.particleCursor];\n      this.particleCursor = (this.particleCursor + 1) % this.maxParticles;\n      p.active = true;\n      p.x = x + (Math.random() - 0.5) * 0.55;\n      p.y = y + 0.14 + Math.random() * 0.26;\n      p.z = z + (Math.random() - 0.5) * 0.55;\n      p.vx = vx + (Math.random() - 0.5) * spread * 2.1;\n      p.vy = vy + 1.3 + Math.random() * spread * 2.1;\n      p.vz = vz + (Math.random() - 0.5) * spread * 1.4;\n      p.life = 0;\n      p.maxLife = 0.42 + Math.random() * 0.52;\n      p.baseSize = 0.75 + Math.random() * 1.05;\n    }\n  }\n\n  updateParticles(dt) {\n    for (let i = 0; i < this.maxParticles; i++) {\n      const p = this.particles[i];\n      if (!p.active) continue;\n      p.life += dt;\n      if (p.life >= p.maxLife) {\n        p.active = false;\n        this.particlePositions[i * 3 + 1] = -99999;\n        this.particleAlphas[i] = 0;\n        continue;\n      }\n      const t = p.life / p.maxLife;\n      p.vy -= 11.0 * dt;\n      p.vx *= 1 - 2.2 * dt;\n      p.vz *= 1 - 1.5 * dt;\n      p.x += p.vx * dt;\n      p.y += p.vy * dt;\n      p.z += p.vz * dt;\n\n      this.particlePositions[i * 3] = p.x;\n      this.particlePositions[i * 3 + 1] = p.y;\n      this.particlePositions[i * 3 + 2] = p.z;\n      // Powder puff expands smoothly as it billows and fades out naturally!\n      this.particleSizes[i] = p.baseSize * (0.65 + t * 1.65);\n      this.particleAlphas[i] = Math.sin(Math.min(1, t * 4) * Math.PI * 0.5) * (1 - t) * 0.78;\n    }\n    this.sprayPoints.geometry.attributes.position.needsUpdate = true;\n    this.sprayPoints.geometry.attributes.aSize.needsUpdate = true;\n    this.sprayPoints.geometry.attributes.aAlpha.needsUpdate = true;\n  }\n\n  // ---- Realistic Shaded Recessed Powder Carve Track ----\n  initTrailRibbon() {\n    this.maxTrailPts = 140;\n    this.trailPoints = [];\n    // 3 vertices per slice: left sunlit rim, center shadowed groove, right sunlit rim\n    const positions = new Float32Array(this.maxTrailPts * 3 * 3);\n    const colors = new Float32Array(this.maxTrailPts * 3 * 3);\n    const indices = [];\n\n    const rimCol = new THREE.Color('#eef6ff');\n    const grooveCol = new THREE.Color('#8cb5db');\n    for (let i = 0; i < this.maxTrailPts; i++) {\n      const b = i * 9;\n      colors[b] = rimCol.r; colors[b + 1] = rimCol.g; colors[b + 2] = rimCol.b;\n      colors[b + 3] = grooveCol.r; colors[b + 4] = grooveCol.g; colors[b + 5] = grooveCol.b;\n      colors[b + 6] = rimCol.r; colors[b + 7] = rimCol.g; colors[b + 8] = rimCol.b;\n    }\n\n    for (let i = 0; i < this.maxTrailPts - 1; i++) {\n      const a0 = i * 3, a1 = a0 + 1, a2 = a0 + 2;\n      const b0 = a0 + 3, b1 = a1 + 3, b2 = a2 + 3;\n      indices.push(a0, a1, b0, a1, b1, b0);\n      indices.push(a1, a2, b1, a2, b2, b1);\n    }\n\n    const geo = new THREE.BufferGeometry();\n    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));\n    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));\n    geo.setIndex(indices);\n    geo.setDrawRange(0, 0);\n\n    const mat = new THREE.MeshBasicMaterial({\n      vertexColors: true,\n      transparent: true,\n      opacity: 0.62,\n      side: THREE.DoubleSide,\n      depthWrite: false\n    });\n    this.trailMesh = new THREE.Mesh(geo, mat);\n    this.trailMesh.frustumCulled = false;\n    this.scene.add(this.trailMesh);\n    this.lastTrailPos = new THREE.Vector3(0, 0, 999);\n  }\n\n  resetTrail() {\n    this.trailPoints = [];\n    this.trailMesh.geometry.setDrawRange(0, 0);\n    this.lastTrailPos.set(0, 0, 999);\n  }\n\n  addTrailPoint(x, y, z, grounded, boardWidth = 0.44) {\n    if (!grounded) {\n      if (this.trailPoints.length > 0 && !this.trailPoints[this.trailPoints.length - 1].gap) {\n        this.trailPoints.push({ gap: true });\n      }\n      return;\n    }\n\n    const dx = x - this.lastTrailPos.x;\n    const dz = z - this.lastTrailPos.z;\n    if (dx * dx + dz * dz < 0.55) return;\n\n    this.lastTrailPos.set(x, y, z);\n    const n = getTerrainNormal(x, z);\n    this.trailPoints.push({\n      gap: false,\n      x,\n      y: y + 0.08,\n      z,\n      nx: n.x,\n      ny: n.y,\n      nz: n.z,\n      w: boardWidth\n    });\n\n    if (this.trailPoints.length > this.maxTrailPts) {\n      this.trailPoints.shift();\n    }\n\n    const posAttr = this.trailMesh.geometry.attributes.position;\n    let sliceCount = 0;\n    for (let i = 0; i < this.trailPoints.length; i++) {\n      const pt = this.trailPoints[i];\n      const base = i * 3;\n      if (pt.gap) {\n        const prev = i > 0 ? this.trailPoints[i - 1] : null;\n        const px = prev && !prev.gap ? prev.x : x;\n        const py = prev && !prev.gap ? prev.y : y;\n        const pz = prev && !prev.gap ? prev.z : z;\n        posAttr.setXYZ(base, px, py - 2.5, pz);\n        posAttr.setXYZ(base + 1, px, py - 2.5, pz);\n        posAttr.setXYZ(base + 2, px, py - 2.5, pz);\n      } else {\n        const hw = pt.w;\n        const hL = getTerrainHeight(pt.x - hw, pt.z) + 0.09;\n        const hR = getTerrainHeight(pt.x + hw, pt.z) + 0.09;\n        posAttr.setXYZ(base, pt.x - hw, hL, pt.z);\n        posAttr.setXYZ(base + 1, pt.x, pt.y + 0.02, pt.z);\n        posAttr.setXYZ(base + 2, pt.x + hw, hR, pt.z);\n      }\n      sliceCount = i;\n    }\n    posAttr.needsUpdate = true;\n    this.trailMesh.geometry.setDrawRange(0, Math.max(0, (sliceCount - 1) * 12));\n  }\n\n  // ---- Ambient Drifting Alpine Snowflakes ----\n  initFallingSnow() {\n    this.snowCount = 850;\n    this.snowPos = new Float32Array(this.snowCount * 3);\n    this.snowVel = new Float32Array(this.snowCount * 3);\n    for (let i = 0; i < this.snowCount; i++) {\n      this.snowPos[i * 3] = (Math.random() - 0.5) * 95;\n      this.snowPos[i * 3 + 1] = Math.random() * 45;\n      this.snowPos[i * 3 + 2] = (Math.random() - 0.5) * 95;\n      this.snowVel[i * 3] = -2.0 - Math.random() * 2.8;\n      this.snowVel[i * 3 + 1] = -3.8 - Math.random() * 3.8;\n      this.snowVel[i * 3 + 2] = (Math.random() - 0.5) * 2.2;\n    }\n    const geo = new THREE.BufferGeometry();\n    geo.setAttribute('position', new THREE.BufferAttribute(this.snowPos, 3));\n\n    const mat = new THREE.PointsMaterial({\n      size: 0.36,\n      map: this.snowPuffTex,\n      transparent: true,\n      opacity: 0.68,\n      depthWrite: false\n    });\n    this.snowField = new THREE.Points(geo, mat);\n    this.snowField.frustumCulled = false;\n    this.scene.add(this.snowField);\n  }\n\n  updateFallingSnow(dt, centerPos) {\n    const halfBox = 48;\n    const heightBox = 38;\n    for (let i = 0; i < this.snowCount; i++) {\n      let x = this.snowPos[i * 3] + this.snowVel[i * 3] * dt;\n      let y = this.snowPos[i * 3 + 1] + this.snowVel[i * 3 + 1] * dt;\n      let z = this.snowPos[i * 3 + 2] + this.snowVel[i * 3 + 2] * dt;\n\n      while (x < centerPos.x - halfBox) x += halfBox * 2;\n      while (x > centerPos.x + halfBox) x -= halfBox * 2;\n      while (y < centerPos.y - 12) y += heightBox;\n      while (y > centerPos.y + heightBox - 12) y -= heightBox;\n      while (z < centerPos.z - halfBox) z += halfBox * 2;\n      while (z > centerPos.z + halfBox) z -= halfBox * 2;\n\n      this.snowPos[i * 3] = x;\n      this.snowPos[i * 3 + 1] = y;\n      this.snowPos[i * 3 + 2] = z;\n    }\n    this.snowField.geometry.attributes.position.needsUpdate = true;\n  }\n\n  resetAllChunks() {\n    for (const data of this.chunkObjects.values()) {\n      this.scene.remove(data.group);\n    }\n    this.chunkObjects.clear();\n    this.ramps = [];\n    this.obstacles = [];\n    this.gates = [];\n    this.animatedFlags = [];\n    this.resetTrail();\n  }\n}\n"};
+const DEPS = {"audio.js":{},"game.js":{"./terrain.js":"terrain.js","./world.js":"world.js","./rider.js":"rider.js","./audio.js":"audio.js","./i18n.js":"i18n.js"},"i18n.js":{},"main.js":{"./game.js":"game.js","./i18n.js":"i18n.js"},"rider.js":{},"terrain.js":{},"world.js":{"./terrain.js":"terrain.js"}};
+const URLS = Object.create(null);
+function moduleURL(name) {
+  if (URLS[name]) return URLS[name];
+  let code = SOURCES[name];
+  for (const [specifier, target] of Object.entries(DEPS[name] || {})) {
+    const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp("((?:from\\s*|import\\s*)['\"])(" + escaped + ")(['\"])", 'g');
+    code = code.replace(re, (_m, a, _s, c) => a + moduleURL(target) + c);
+  }
+  const url = URL.createObjectURL(new Blob([code], {type:'text/javascript'}));
+  URLS[name] = url;
+  return url;
+}
+moduleURL('main.js');
+import(moduleURL('main.js')).catch(err => {
+  console.error('Alpine Drop could not start:', err);
+  const notice = document.createElement('div');
+  notice.style.cssText = 'position:fixed;z-index:99999;left:16px;bottom:16px;background:#300;color:white;padding:12px 16px;border-radius:8px;font:14px sans-serif;max-width:90vw';
+  notice.textContent = 'Game startup error: ' + (err?.message || err);
+  document.body.appendChild(notice);
+});
+</script>
+</body>
+</html>
