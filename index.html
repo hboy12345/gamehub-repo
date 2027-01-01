@@ -1127,8 +1127,8 @@ const HUB_BOT_TAG_RULES = [
   { tag: 'quick', re: /\b(quick|short|fast|few minutes|bite.?sized|just a minute|instant)\b/i },
   { tag: 'reflex', re: /\b(reflex|reaction|timing|fast.?paced|quick.?reaction)\b/i },
   { tag: 'sports', re: /\b(sport|sports|ball|pong|basketball|football|soccer|tennis)\b/i },
-  { tag: 'skiing', re: /\b(ski(?:ing)?|snow(?:board)?|winter sports|alpine|slopes|snow)\b/i },
-  { tag: 'winter', re: /\b(winter|snow|ice|skiing|alpine)\b/i },
+  { tag: 'skiing', re: /\b(ski(?:ing)?|winter sports|alpine|slopes?)\b|snowboard(?:ing)?/i },
+  { tag: 'winter', re: /\b(winter|snow|ice|frost|glacier)\b/i },
   { tag: 'summer', re: /\b(summer|beach|ocean|sea|island|tropical|vacation|pool|sun|sand|hot weather)\b/i },
   { tag: 'beach', re: /\b(beach|ocean|sea|island|sand|tropical|vacation)\b/i },
   { tag: 'word', re: /\b(word|vocabulary|spelling|letters|typing|guess the word)\b/i },
@@ -1174,7 +1174,7 @@ const HUB_BOT_META_RULES = [
   { re: /(food|cook|kitchen|restaurant|chef|cake|pizza|burger|bake)/i, category: 'Food & Cooking', emoji: '🍳', tags: ['food','cooking','kitchen','creative','casual'], aliases: ['cooking game','food game','restaurant game'], description: 'A food-themed pick that hints at cooking, serving, or kitchen activities. Check the game for its exact tasks.' },
   { re: /(city|town|house|home|build|builder|tower|architect)/i, category: 'Building & Design', emoji: '🏗️', tags: ['building','design','creative','planning','simulation'], aliases: ['building game','city builder','design game'], description: 'A title that hints at making, shaping, or managing a place. Open it to discover the building tools and objectives.' },
   { re: /(dragon|wizard|magic|fantasy|myth|castle|knight)/i, category: 'Fantasy & Quest', emoji: '🐉', tags: ['fantasy','quest','imagination','adventure','exploration'], aliases: ['fantasy game','magic game','quest game'], description: 'A fantasy-flavoured title that suggests an imaginative setting. The exact story and gameplay are best discovered in-game.' },
-  { re: /(snow|ski|ice|winter|snowboard|skate)/i, category: 'Snow & Ice', emoji: '⛷️', tags: ['winter','snow','ice','timing','precision'], aliases: ['snow game','ski game','winter game'], description: 'A winter or ice-themed pick. Try it to discover whether the challenge is about movement, timing, or precision.' },
+  { re: /\b(ski(?:ing)?|snow|ice|winter|alpine|slopes?)\b|snowboard(?:ing)?/i, category: 'Snow & Ice', emoji: '⛷️', tags: ['winter','snow','ice','timing','precision'], aliases: ['snow game','ski game','winter game'], description: 'A winter or ice-themed pick. Try it to discover whether the challenge is about movement, timing, or precision.' },
   { re: /(bubble|balloon|pop|bounce)/i, category: 'Bouncy & Casual', emoji: '🫧', tags: ['bouncy','casual','timing','aiming','quick-play'], aliases: ['bubble game','bouncy game','pop game'], description: 'The title suggests a playful, bouncy theme. Open the game to find its particular goal and controls.' },
   { re: /(paint|draw|color|colour|art|pixel)/i, category: 'Art & Creativity', emoji: '🎨', tags: ['art','creative','colour','design','imagination'], aliases: ['art game','drawing game','creative game'], description: 'A creative-looking pick with hints of art, colour, or design. Explore it to see which tools and activities it offers.' }
 ];
@@ -1250,11 +1250,13 @@ const HUB_BOT_SEARCH_SYNONYMS = {
   driving: ['drive','car','cars','vehicle','vehicles','racing','road','parking','traffic'],
   drive: ['driving','car','vehicle','racing'], car: ['cars','driving','vehicle','racing'],
   racing: ['race','driving','car','kart','speed','vehicles','laps'], race: ['racing','driving','speed'],
-  skiing: ['ski','snow','winter','alpine','slopes','snowboard','ice','mountain'],
-  ski: ['skiing','snow','winter','alpine','slopes'],
-  snow: ['skiing','ski','winter','ice','alpine'],
-  winter: ['skiing','snow','ski','ice','alpine'],
-  alpine: ['skiing','ski','snow','slopes','mountain'],
+  skiing: ['ski','snowboard','snowboarding','alpine','slopes'],
+  ski: ['skiing','snowboard','snowboarding','alpine','slopes'],
+  snowboard: ['snowboarding','skiing','ski','alpine','slopes'],
+  snowboarding: ['snowboard','skiing','ski','alpine','slopes'],
+  snow: ['winter','ice','alpine'],
+  winter: ['snow','ice','skiing','alpine'],
+  alpine: ['skiing','ski','snowboard','snowboarding','slopes'],
   solo: ['single player','alone','by myself','one player'], alone: ['solo','single player'],
   multiplayer: ['two player','2 player','with friend','versus','co op','friends'], friend: ['multiplayer','two player','versus'],
   chill: ['relaxing','casual','calm','low stress','relax'], relaxing: ['chill','casual','calm'],
@@ -1312,6 +1314,13 @@ function correctHubBotToken(token) {
   }
   return best;
 }
+function hubBotSearchContains(haystack, term) {
+  const normalizedHaystack = normalizeHubBotSearchText(haystack);
+  const normalizedTerm = normalizeHubBotSearchText(term);
+  if (!normalizedHaystack || !normalizedTerm) return false;
+  return (` ${normalizedHaystack} `).includes(` ${normalizedTerm} `);
+}
+
 function hubBotSearchScore(game, query) {
   const normalized = normalizeHubBotSearchText(query);
   if (!normalized) return 1;
@@ -1320,9 +1329,10 @@ function hubBotSearchScore(game, query) {
     ...(game.tags || []), ...(game.keywords || [])
   ].join(' '));
   const title = normalizeHubBotSearchText(game.title);
-  const tokens = normalized.split(' ').filter(token => !['a','an','the','game','games','for','of','with','me','some','what','about','want','play','find'].includes(token));
-  if (!tokens.length) return searchable.includes(normalized) ? 5 : 0;
-  let score = searchable.includes(normalized) ? 18 : 0;
+  const stopWords = new Set(['a','an','the','game','games','for','of','with','me','some','what','about','want','play','find','do','you','have','any','is','are','there','can','could','would','please','show','recommend','recommendation','looking','search','searching','i','we','my','your','to','in','on','at','and','or']);
+  const tokens = normalized.split(' ').filter(token => !stopWords.has(token));
+  if (!tokens.length) return hubBotSearchContains(searchable, normalized) ? 5 : 0;
+  let score = hubBotSearchContains(searchable, normalized) ? 18 : 0;
   let matched = 0;
   const searchableWords = searchable.split(' ');
   const titleWords = title.split(' ');
@@ -1332,8 +1342,8 @@ function hubBotSearchScore(game, query) {
     let tokenScore = 0;
     for (const term of expansion) {
       if (!term) continue;
-      if (title.includes(term)) tokenScore = Math.max(tokenScore, term === token ? 12 : 6);
-      else if (searchable.includes(term)) tokenScore = Math.max(tokenScore, term === token ? 8 : 4);
+      if (hubBotSearchContains(title, term)) tokenScore = Math.max(tokenScore, term === token ? 12 : 6);
+      else if (hubBotSearchContains(searchable, term)) tokenScore = Math.max(tokenScore, term === token ? 8 : 4);
       else if (term.length >= 4 && searchableWords.some(word => hubBotEditDistance(term, word, 2) <= 1)) tokenScore = Math.max(tokenScore, 3);
     }
     if (tokenScore) { matched++; score += tokenScore; }
@@ -1485,11 +1495,14 @@ function scoreHubBotGame(game, preferences) {
   if ((game.category === 'Puzzle' || game.genre === 'Puzzle') && preferences.wantedTags.includes('puzzle')) score += 4;
   if (/driving|racing/i.test(game.genre || game.category) && (preferences.wantedTags.includes('driving') || preferences.wantedTags.includes('racing'))) score += 6;
   if ((game.category === 'Arcade' || game.genre === 'Arcade') && preferences.wantedTags.includes('arcade')) score += 3;
-  if ((game.category === 'Snow & Ice' || /snow|ski|winter|alpine/i.test(game.category || '') || /ski|snow|alpine/i.test(title)) && (preferences.wantedTags.includes('skiing') || preferences.wantedTags.includes('winter'))) score += 12;
+  const hasSkiingSpecificTag = tags.has('skiing') || tags.has('snowboarding') || /\b(ski(?:ing)?|alpine|slopes?)\b|snowboard(?:ing)?/i.test(title);
+  const hasWinterTheme = game.category === 'Snow & Ice' || ['winter','snow','ice'].some(tag => tags.has(tag));
+  if (preferences.wantedTags.includes('skiing') && hasSkiingSpecificTag) score += 12;
+  if (preferences.wantedTags.includes('winter') && hasWinterTheme) score += 12;
   if ((preferences.wantedTags.includes('summer') || preferences.wantedTags.includes('beach')) && /island|beach|ocean|sea|tropical|summer|sand|vacation|pool/i.test(title + ' ' + (game.category || '') + ' ' + (game.tags || []).join(' '))) score += 12;
   // Strongly penalize opposite themes so skiing does not stick when asking for summer (and vice versa)
   if (preferences.wantedTags.includes('summer') || preferences.wantedTags.includes('beach')) {
-    if (/ski|snow|alpine|winter|ice/i.test(title + ' ' + (game.category || ''))) score -= 20;
+    if (/\b(ski(?:ing)?|snow|alpine|winter|ice)\b|snowboard(?:ing)?/i.test(title + ' ' + (game.category || ''))) score -= 20;
   }
   if (preferences.wantedTags.includes('skiing') || preferences.wantedTags.includes('winter')) {
     if (/summer|beach|ocean|tropical|island|vacation/i.test(title + ' ' + (game.category || ''))) score -= 15;
