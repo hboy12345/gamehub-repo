@@ -1217,14 +1217,21 @@ function normalizeHubBotSearchText(value) {
 const HUB_BOT_SEARCH_SYNONYMS = {
   driving: ['drive','car','cars','vehicle','vehicles','racing','road','parking','traffic'],
   drive: ['driving','car','vehicle','racing'], car: ['cars','driving','vehicle','racing'],
-  racing: ['race','driving','car','kart','speed','vehicles'], race: ['racing','driving','speed'],
+  racing: ['race','driving','car','kart','speed','vehicles','laps'], race: ['racing','driving','speed'],
+  skiing: ['ski','snow','winter','alpine','slopes','snowboard','ice','mountain'],
+  ski: ['skiing','snow','winter','alpine','slopes'],
+  snow: ['skiing','ski','winter','ice','alpine'],
+  winter: ['skiing','snow','ski','ice','alpine'],
+  alpine: ['skiing','ski','snow','slopes','mountain'],
   solo: ['single player','alone','by myself','one player'], alone: ['solo','single player'],
-  multiplayer: ['two player','2 player','with friend','versus','co op'], friend: ['multiplayer','two player','versus'],
-  chill: ['relaxing','casual','calm','low stress'], relaxing: ['chill','casual','calm'],
-  brain: ['puzzle','logic','memory','thinking'], puzzle: ['brain','logic','riddle','matching'],
-  fast: ['quick','speed','reflex','reaction'], quick: ['fast','short','few minutes'],
+  multiplayer: ['two player','2 player','with friend','versus','co op','friends'], friend: ['multiplayer','two player','versus'],
+  chill: ['relaxing','casual','calm','low stress','relax'], relaxing: ['chill','casual','calm'],
+  brain: ['puzzle','logic','memory','thinking'], puzzle: ['brain','logic','riddle','matching','clever'],
+  fast: ['quick','speed','reflex','reaction','arcade'], quick: ['fast','short','few minutes'],
   words: ['word','letters','spelling','vocabulary'], numbers: ['math','number','2048'],
-  build: ['building','creative','simulation','tycoon'], explore: ['adventure','exploration','quest','maze']
+  build: ['building','creative','simulation','tycoon'], explore: ['adventure','exploration','quest','maze','survival'],
+  survival: ['survive','island','adventure','exploration'],
+  action: ['fps','shooter','competitive','reflex']
 };
 function hubBotEditDistanceOne(a, b) {
   if (a === b) return true;
@@ -1334,7 +1341,11 @@ function getHubBotGameList() {
     if (['Snake', '2048', 'Neon Pong'].includes(title)) return;
     add({
       id: game.id, title, category: game.category || 'Arcade', mode: 'Single-player', players: '1 player',
-      emoji: game.icon || '🎮', tags: [...new Set([...hubBotTitleTags(title), ...hubBotTitleTags(game.category || '')])], url: game.url, builtin: game.builtin
+      emoji: game.icon || '🎮',
+      tags: [...new Set([...(game.tags || []), ...hubBotTitleTags(title), ...hubBotTitleTags(game.category || '')])],
+      keywords: game.keywords || [],
+      description: game.description || '',
+      url: game.url, builtin: game.builtin
     });
   });
 
@@ -3013,6 +3024,23 @@ document.querySelectorAll('[data-play-multi]').forEach(btn => btn.addEventListen
 const UGS_CDN_BASE = 'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main';
 const UGS_FILES_BASE = UGS_CDN_BASE + '/UGS-Files/';
 const UGS_GAME_LIST_URL = UGS_CDN_BASE + '/games.js';
+
+// Local HTML games hosted in the same GitHub Pages repository.
+// These are included so Hub Bot and the catalogue can find them (e.g. skiing games).
+const LOCAL_GAMES = [
+  { file: 'AlpineDrop3D.html', title: 'Alpine Drop 3D', category: 'Snow & Ice', emoji: '⛷️', description: 'A 3D downhill skiing game. Carve down alpine slopes, manage speed, and enjoy the mountain descent.', tags: ['skiing','snow','winter','alpine','3d','sports'], keywords: ['ski game','skiing','snow sports','alpine drop','slopes','winter sports'] },
+  { file: 'MiraSki.html', title: 'Mira Ski', category: 'Snow & Ice', emoji: '🎿', description: 'A 3D ski simulation. Ride the slopes, improve your technique, and explore the mountain.', tags: ['skiing','snow','winter','3d','sports'], keywords: ['ski','skiing','mira ski','snow','slopes'] },
+  { file: 'SkiSimulator.html', title: 'Ski Simulator', category: 'Snow & Ice', emoji: '⛷️', description: 'Simulate skiing down the mountain. Control your turns, speed, and enjoy the winter scenery.', tags: ['skiing','snow','winter','simulation','sports'], keywords: ['ski simulator','skiing','snow','winter sports','slopes'] },
+  { file: 'ThreePeaksSkiing.html', title: 'Three Peaks Skiing', category: 'Snow & Ice', emoji: '🏔️', description: 'Ski across three mountain peaks. Navigate the terrain and complete the downhill runs.', tags: ['skiing','snow','winter','mountain','sports'], keywords: ['three peaks','skiing','snow','alpine','peaks'] },
+  { file: 'Snowglow.html', title: 'Snowglow', category: 'Snow & Ice', emoji: '❄️', description: 'A winter-themed experience with snowy visuals and seasonal challenges.', tags: ['snow','winter','ice','casual'], keywords: ['snow','winter','snowglow','ice'] },
+  { file: 'ParkLaps.html', title: 'Park Laps', category: 'Racing', emoji: '🏁', description: 'A lap-based racing or parkour-style challenge. Race or complete laps in a park setting.', tags: ['racing','laps','speed','arcade'], keywords: ['park laps','racing','laps','speed'] },
+  { file: 'Dustwake.html', title: 'Dustwake', category: 'Adventure', emoji: '🏜️', description: 'An adventure game set in a dusty or desert-like environment.', tags: ['adventure','exploration','desert'], keywords: ['dustwake','adventure','desert'] },
+  { file: 'directed-desert.html', title: 'Directed Desert', category: 'Adventure', emoji: '🌵', description: 'Explore a directed desert landscape. Navigate the environment and discover what lies ahead.', tags: ['adventure','desert','exploration'], keywords: ['desert','directed','adventure'] },
+  { file: 'island-survival-3d.html', title: 'Island Survival 3D', category: 'Survival', emoji: '🏝️', description: 'A 3D island survival challenge. Gather resources, explore, and survive on the island.', tags: ['survival','island','3d','adventure'], keywords: ['island','survival','3d','survive'] },
+  { file: 'rivals-fps.html', title: 'Rivals FPS', category: 'Action', emoji: '🎯', description: 'A first-person style competitive or action game. Test your aim and reflexes.', tags: ['fps','action','competitive','reflex'], keywords: ['rivals','fps','action','shooter'] },
+  { file: 'the-wilds.html', title: 'The Wilds', category: 'Adventure', emoji: '🌲', description: 'Explore the wilds. An open exploration or adventure experience.', tags: ['adventure','exploration','nature'], keywords: ['wilds','adventure','explore','nature'] }
+];
+
 let CATALOGUE = [];
 
 function normalizeUGSId(value) {
@@ -3050,11 +3078,48 @@ async function loadFullCatalogue() {
       { id: '2048', title: '2048', icon: '🔢', category: 'Puzzle', description: 'Slide matching number tiles together and build toward the 2048 tile. A thoughtful single-player number puzzle.', tags: ['puzzle','numbers','logic','brain','solo','casual'], keywords: ['number puzzle','math','logic game'], builtin: '2048' },
       { id: 'pong', title: 'Neon Pong', icon: '🏓', category: 'Multiplayer', description: 'A two-player real-time paddle match with an arcade feel. Create a private room to play with a friend.', tags: ['multiplayer','sports','arcade','reflex','competitive'], keywords: ['paddle game','ball game','two player'], builtin: 'pong' }
     );
+    // Add local repository games (skiing, etc.) so they appear in the catalogue and Hub Bot
+    LOCAL_GAMES.forEach(g => {
+      const id = 'local-' + g.file.toLowerCase().replace(/\.html$/i, '').replace(/[^a-z0-9]+/g, '-');
+      const inferred = inferHubBotMetadata(g.title, g.category);
+      CATALOGUE.unshift({
+        id,
+        title: g.title,
+        icon: g.emoji || inferred.emoji,
+        category: g.category || inferred.category,
+        description: g.description || inferred.description,
+        tags: [...new Set([...(g.tags || []), ...inferred.tags])],
+        keywords: [...new Set([...(g.keywords || []), ...inferred.keywords])],
+        url: g.file,  // relative URL; works when served from the same directory
+        _local: true
+      });
+    });
     renderCatalogue();
     toast('Loaded ' + CATALOGUE.length + ' games');
   } catch (err) {
     console.error(err);
-    toast('Could not load full catalogue: ' + err.message, 'error');
+    toast('Could not load full catalogue: ' + err.message + '. Local games are still available.', 'error');
+    // Still show local repository games even if the external catalogue fails
+    CATALOGUE = [];
+    LOCAL_GAMES.forEach(g => {
+      const id = 'local-' + g.file.toLowerCase().replace(/\.html$/i, '').replace(/[^a-z0-9]+/g, '-');
+      const inferred = inferHubBotMetadata(g.title, g.category);
+      CATALOGUE.push({
+        id, title: g.title, icon: g.emoji || inferred.emoji,
+        category: g.category || inferred.category,
+        description: g.description || inferred.description,
+        tags: [...new Set([...(g.tags || []), ...inferred.tags])],
+        keywords: [...new Set([...(g.keywords || []), ...inferred.keywords])],
+        url: g.file, _local: true
+      });
+    });
+    // Always include the core built-ins
+    CATALOGUE.unshift(
+      { id: 'snake', title: 'Snake', icon: '🐍', category: 'Arcade', description: 'Guide the snake, collect items, and avoid running into obstacles. A classic single-player arcade challenge.', tags: ['arcade','classic','reflex','solo','high-score'], keywords: ['snake game','classic arcade','solo'], builtin: 'snake' },
+      { id: '2048', title: '2048', icon: '🔢', category: 'Puzzle', description: 'Slide matching number tiles together and build toward the 2048 tile. A thoughtful single-player number puzzle.', tags: ['puzzle','numbers','logic','brain','solo','casual'], keywords: ['number puzzle','math','logic game'], builtin: '2048' },
+      { id: 'pong', title: 'Neon Pong', icon: '🏓', category: 'Multiplayer', description: 'A two-player real-time paddle match with an arcade feel. Create a private room to play with a friend.', tags: ['multiplayer','sports','arcade','reflex','competitive'], keywords: ['paddle game','ball game','two player'], builtin: 'pong' }
+    );
+    renderCatalogue();
   }
 }
 
