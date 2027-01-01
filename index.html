@@ -1574,19 +1574,27 @@ async function checkHubBotService() {
 }
 
 async function generateHubBotHostedReply(games) {
-  const localMatches = buildLocalHubBotReply();
   const messages = HUB_BOT_HISTORY.slice(-8).map(item => ({
     role: item.role === 'assistant' ? 'assistant' : 'user',
     content: String(item.content || '').slice(0, 800)
   }));
   const latestPrompt = HUB_BOT_HISTORY.filter(item => item.role === 'user').slice(-1)[0]?.content || '';
-  // Send the most relevant portion of the full local catalogue to stay within the Worker request-size limit.
-  const catalogue = hubBotSearchGames(games, latestPrompt).slice(0, 40).map(game => ({
-    id: game.id, title: game.title, category: game.category, mode: game.mode,
-    players: game.players, emoji: game.emoji, description: String(game.description || '').slice(0, 130),
-    tags: (game.tags || []).slice(0, 10), keywords: (game.keywords || []).slice(0, 8)
+  // Send a compact local candidate list only as a fallback if Vectorize is unavailable.
+  // The Worker performs the primary semantic search against all indexed catalogue games.
+  const catalogue = hubBotSearchGames(games, latestPrompt).slice(0, 20).map(game => ({
+    id: game.id,
+    title: game.title,
+    category: game.category,
+    genre: game.genre,
+    mode: game.mode,
+    players: game.players,
+    emoji: game.emoji,
+    description: String(game.description || '').slice(0, 180),
+    tags: (game.tags || []).slice(0, 12),
+    keywords: (game.keywords || []).slice(0, 12)
   }));
-  setHubBotStatus('Cloudflare AI · thinking…');
+
+  setHubBotStatus('Cloudflare AI · semantic search…');
   const response = await fetch(HUB_BOT_API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -1595,13 +1603,19 @@ async function generateHubBotHostedReply(games) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data?.error || `Hub Bot Worker returned ${response.status}.`);
-  if (typeof data?.message !== 'string' || !data.message.trim()) throw new Error('The Worker returned an empty reply.');
-  setHubBotStatus('Cloudflare AI · connected');
-  return {
-    message: data.message.trim().slice(0, 1800),
-    recommendations: localMatches.recommendations,
-    follow_up: localMatches.follow_up
-  };
+
+  const cleaned = cleanHubBotReply(data, games);
+  if (!cleaned) throw new Error('The Worker returned an empty reply.');
+
+  if (data.searchMode === 'vectorize') {
+    setHubBotStatus('Cloudflare AI · semantic search connected');
+  } else if (data.searchMode === 'local-fallback') {
+    setHubBotStatus('Cloudflare AI · local search fallback');
+  } else {
+    setHubBotStatus('Cloudflare AI · connected');
+  }
+
+  return cleaned;
 }
 
 function appendHubBotMessage(role, content, details = {}) {
