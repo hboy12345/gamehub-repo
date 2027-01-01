@@ -137,6 +137,50 @@
 @media(max-width:620px){.arcade-game-note{align-items:flex-start;flex-direction:column;gap:5px}.arcade-pad{gap:6px}.arcade-pad button{min-width:48px;padding:8px 10px}.dungeon-cell{width:clamp(13px,3.1vw,21px)}}
 
 </style>
+
+<style id="gamehub-smart-search-styles">
+.catalogue-card-copy{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.catalogue-card-copy strong{font-size:12px;line-height:1.3}
+.catalogue-card-copy small{color:#9bb0cb;font-size:10px;line-height:1.45}
+.catalogue-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.catalogue-tag{font-size:8px;line-height:1.2;padding:3px 6px;border:1px solid #35516b;border-radius:99px;color:#b9d8ee;background:#14253a}
+.catalogue-description{display:block;color:#8ea4bf;font-size:9px;line-height:1.45;margin-top:2px}
+.mini-game-card{min-width:0}
+.mini-game-card>span:nth-child(2){min-width:0;flex:1}
+.mini-game-card small{display:block;white-space:normal;line-height:1.35}
+@media(max-width:620px){.catalogue-description{font-size:8px}.catalogue-tags{gap:3px}}
+</style>
+
+<style id="gamehub-variety-fullscreen-navigation">
+.topbar-leading{display:flex;align-items:center;gap:14px;min-width:0}
+.topbar-back{flex:none;padding:8px 12px!important}
+.topbar-back:disabled{opacity:.42;cursor:default;transform:none}
+.catalogue-card{display:flex;align-items:flex-start;gap:11px;padding:12px;background:#111b2e;border:1px solid #25364d;border-radius:12px;min-width:0}
+.catalogue-card-copy{min-width:0;flex:1}
+.catalogue-card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.catalogue-card-actions .btn{padding:6px 9px;font-size:9px}
+.catalogue-card .mini-icon{width:40px;height:40px;font-size:21px}
+.catalogue-card .catalogue-card-copy strong{font-size:12px;line-height:1.35}
+.catalogue-card .catalogue-card-copy small{display:block;color:#9bb0cb;font-size:10px;line-height:1.4;margin-top:3px}
+.catalogue-description{font-size:10px;line-height:1.5;margin-top:5px;color:#a2b4cb}
+.catalogue-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.catalogue-tag{font-size:8px;letter-spacing:.15px;padding:4px 7px;border-radius:99px;border:1px solid #35516b;background:#14253a;color:#c3def3}
+.quick-pick-card{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid #25364d;background:#111b2e;border-radius:11px;min-width:0}
+.quick-pick-copy{min-width:0;flex:1}
+.quick-pick-copy strong,.quick-pick-copy small{display:block}
+.quick-pick-copy strong{font-size:11px}
+.quick-pick-copy small{font-size:9px;line-height:1.4;color:#9aadc6;margin-top:4px}
+.quick-pick-actions{display:flex;gap:5px;flex-wrap:wrap}
+.quick-pick-actions .btn{padding:6px 8px;font-size:9px}
+.bot-recommendation-actions{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.bot-recommendation-actions .btn{padding:7px 9px;font-size:9px}
+.game-frame-wrap:fullscreen{width:100vw;height:100vh;min-height:100vh;border:0;border-radius:0;background:#050b16}
+.game-frame-wrap:fullscreen iframe{width:100%;height:100%;border:0;border-radius:0}
+.game-frame-wrap:-webkit-full-screen{width:100vw;height:100vh;min-height:100vh;border:0;border-radius:0;background:#050b16}
+.game-frame-wrap:-webkit-full-screen iframe{width:100%;height:100%;border:0;border-radius:0}
+.match-stage-actions{display:flex;align-items:center;gap:7px}.match-stage:fullscreen{width:100vw;height:100vh;overflow:auto;padding:22px;background:#101b2e}.match-stage:fullscreen .pong-wrap canvas{max-height:72vh;object-fit:contain}
+@media(max-width:560px){.topbar-leading{gap:8px}.topbar-back{padding:7px 9px!important;font-size:9px}.catalogue-card{align-items:flex-start}.catalogue-card-actions{gap:5px}.catalogue-card-actions .btn{font-size:8px;padding:6px 7px}.quick-pick-card{align-items:flex-start;flex-wrap:wrap}.quick-pick-actions{width:100%;padding-left:47px}.bot-recommendation{flex-wrap:wrap}.bot-recommendation-actions{width:100%;padding-left:43px}}
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -167,8 +211,11 @@
 
     <main class="main-area">
       <header class="topbar">
-        <div class="mobile-brand"><span class="brand-mark">G<span>H</span></span><strong>GAMEHUB</strong></div>
-        <div class="breadcrumb"><span>GameHub</span><b>/</b><strong id="breadcrumb-current">Arcade</strong></div>
+        <div class="topbar-leading">
+          <button class="btn btn-ghost btn-small topbar-back" id="global-back" type="button" aria-label="Go back to the previous GameHub page" disabled>← Back</button>
+          <div class="mobile-brand"><span class="brand-mark">G<span>H</span></span><strong>GAMEHUB</strong></div>
+          <div class="breadcrumb"><span>GameHub</span><b>/</b><strong id="breadcrumb-current">Arcade</strong></div>
+        </div>
         <div class="top-actions">
           <button class="icon-button" id="open-server-settings" title="Connection settings" aria-label="Connection settings">⚙</button>
           <button class="profile-chip" id="nickname-chip"><span class="avatar">P</span><span id="nickname-label">Player</span></button>
@@ -252,13 +299,13 @@
         <section class="view" id="view-bot">
           <div class="bot-header"><div class="bot-avatar">✦</div><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR ARCADE GUIDE</div><h1>Ask <em>Hub Bot.</em></h1><p>Describe the kind of game you want and Hub Bot will suggest a place to start.</p></div></div>
           <div class="bot-panel">
-            <div class="bot-status-row"><span>Tell me what you feel like playing. I can search the loaded catalogue and your saved games.</span><span class="bot-mode-label">Private on-device AI · not loaded yet</span></div>
+            <div class="bot-status-row"><span>Tell me what you feel like playing. I can search game titles, genres, descriptions, tags, play styles, and your saved games.</span><span class="bot-mode-label">Cloud AI · not connected yet</span></div>
             <div class="bot-chat-log" id="bot-chat-log" role="log" aria-live="polite" aria-relevant="additions">
               <div class="bot-message bot-assistant"><span class="bot-avatar small">✦</span><div class="bot-bubble"><strong>Hub Bot</strong><p>Hey! I can help you find something to play. Tell me what you like, how many people are playing, or what kind of mood you're in. You can say things like “find me a chill game I can play alone” or “something competitive for me and a friend.”</p></div></div>
             </div>
             <div class="bot-suggestions"><button class="suggestion-chip" type="button" data-prompt="Find a quick game for me and a friend">⚡ Play with a friend</button><button class="suggestion-chip" type="button" data-prompt="I want a clever puzzle or strategy game">🧩 Puzzle or strategy</button><button class="suggestion-chip" type="button" data-prompt="Recommend a relaxing single-player game">🌙 Relaxing solo game</button><button class="suggestion-chip" type="button" data-prompt="Show me some fast arcade games">🕹️ Fast arcade</button></div>
             <form id="bot-form" class="bot-input"><input id="bot-prompt" type="text" maxlength="700" placeholder="What kind of game are you in the mood for?" autocomplete="off" aria-label="Message Hub Bot"><button class="btn btn-primary" id="bot-submit" type="submit">Send ↗</button></form>
-            <p class="bot-footnote">No API key or AI account needed. Hub Bot runs a compact AI model in your browser. The first use downloads about 275 MB; after that your browser may keep it cached. An internet connection is needed for the first download. Your chat stays on this device.</p>
+            <p class="bot-footnote">When configured, Hub Bot sends your message and the current game catalogue to your GameHub Cloudflare Worker to generate a reply. If the hosted service is not configured or is unavailable, GameHub uses its built-in game finder as a fallback.</p>
           </div>
         </section>
 
@@ -326,7 +373,7 @@
     <div class="lobby-shell">
       <div class="lobby-top"><div><div class="eyebrow muted">MULTIPLAYER ROOM</div><h2 id="lobby-title">Room Lobby</h2><span class="room-code-line">ROOM CODE <strong id="lobby-code">-----</strong><button id="copy-room-code" class="copy-code">Copy</button></span></div><button class="icon-button" id="close-lobby" aria-label="Close lobby">×</button></div>
       <div class="lobby-main" id="lobby-main"><div class="lobby-left"><div class="lobby-game-banner"><span id="lobby-game-emoji">🏓</span><div><strong id="lobby-game-name">Neon Pong</strong><small id="lobby-game-mode">Real-time · 2 players</small></div></div><div class="lobby-status-line"><span id="lobby-status">Waiting for players</span><span id="lobby-player-count">1 / 2 PLAYERS</span></div><div class="player-list" id="lobby-player-list"></div><div class="lobby-controls"><button class="btn btn-ghost" id="leave-room">Leave room</button><button class="small-danger" id="report-room">Report room</button><button class="btn btn-light" id="ready-button">Ready up</button><button class="btn btn-primary" id="start-game-button" hidden>Start match ↗</button></div></div><div class="lobby-right"><div class="lobby-side-icon">✦</div><h3>Game night starts here.</h3><p>Use the ready button when you are set. The room host can start when everyone has joined and is ready.</p><div class="lobby-safety">No public text chat is enabled in this first version.</div></div></div>
-      <div class="match-stage" id="match-stage" hidden><div class="match-stage-head"><div><div class="eyebrow muted">LIVE MATCH</div><h3 id="match-title">Neon Pong</h3></div><button class="btn btn-small btn-ghost" id="return-lobby" hidden>Back to lobby</button></div><div class="pong-wrap" id="pong-wrap" hidden><div class="pong-score"><span id="pong-left-name">Player 1</span><strong id="pong-score-text">0 : 0</strong><span id="pong-right-name">Player 2</span></div><canvas id="pong-canvas" width="900" height="520" aria-label="Neon Pong match"></canvas><div class="game-controls-hint">Move your mouse or use W / S (left) or ↑ / ↓ (right) to move your paddle.</div></div><div class="connect-four-wrap" id="connect-four-wrap" hidden><div class="connect-four-status" id="connect-four-status">Your turn</div><div class="connect-four-board" id="connect-four-board"></div><div class="connect-four-hint">Select a column to drop your piece.</div></div><div class="match-result" id="match-result" hidden></div></div>
+      <div class="match-stage" id="match-stage" hidden><div class="match-stage-head"><div><div class="eyebrow muted">LIVE MATCH</div><h3 id="match-title">Neon Pong</h3></div><div class="match-stage-actions"><button class="btn btn-small btn-ghost" id="fullscreen-match" type="button">⛶ Fullscreen</button><button class="btn btn-small btn-ghost" id="return-lobby" hidden>Back to lobby</button></div></div><div class="pong-wrap" id="pong-wrap" hidden><div class="pong-score"><span id="pong-left-name">Player 1</span><strong id="pong-score-text">0 : 0</strong><span id="pong-right-name">Player 2</span></div><canvas id="pong-canvas" width="900" height="520" aria-label="Neon Pong match"></canvas><div class="game-controls-hint">Move your mouse or use W / S (left) or ↑ / ↓ (right) to move your paddle.</div></div><div class="connect-four-wrap" id="connect-four-wrap" hidden><div class="connect-four-status" id="connect-four-status">Your turn</div><div class="connect-four-board" id="connect-four-board"></div><div class="connect-four-hint">Select a column to drop your piece.</div></div><div class="match-result" id="match-result" hidden></div></div>
     </div>
   </div>
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
@@ -342,7 +389,7 @@ const safeStorage = {
 };
 const $ = id => document.getElementById(id);
 const state = {
-  view: 'arcade', socket: null, rooms: [], myRoom: null, matchState: null,
+  view: 'arcade', viewHistory: [], socket: null, rooms: [], myRoom: null, matchState: null,
   nickname: safeStorage.getItem('gh-nickname') || 'Player',
   serverUrl: safeStorage.getItem('gh-server-url') || '',
   roomFilter: 'all', gameFilter: 'all', gameQuery: '', savedGames: [],
@@ -405,14 +452,30 @@ function requireConnection() {
   openModal('server-modal');
   return false;
 }
-function showView(view) {
+function updateGlobalBackButton() {
+  const button = $('global-back');
+  if (!button) return;
+  button.disabled = state.view === 'arcade' && !state.viewHistory.length;
+}
+function showView(view, options = {}) {
   if (!['arcade', 'multiplayer', 'library', 'bot', 'game', 'drive', 'themes'].includes(view)) return;
+  const previous = state.view;
+  if (options.record !== false && previous && previous !== view) {
+    state.viewHistory.push(previous);
+    if (state.viewHistory.length > 40) state.viewHistory.shift();
+  }
   state.view = view;
   document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === `view-${view}`));
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
   const labels = { arcade: 'Arcade', multiplayer: 'Multiplayer', library: 'My Games', bot: 'Hub Bot', game: 'Now Playing', drive: 'Drive Videos', themes: 'Themes' };
   $('breadcrumb-current').textContent = labels[view] || 'Arcade';
+  updateGlobalBackButton();
   if (view === 'multiplayer' && state.myRoom) openLobby();
+}
+function goBackView() {
+  let previous = state.viewHistory.pop();
+  if (!previous || previous === state.view) previous = 'arcade';
+  showView(previous, { record: false });
 }
 function openModal(id) {
   $(id).classList.add('open');
@@ -765,8 +828,18 @@ async function openGame(title, htmlOrUrl) {
 }
 
 function openGameFullscreen() {
-  const frame = $('local-game-frame');
-  if (frame.requestFullscreen) frame.requestFullscreen().catch(() => toast('Fullscreen is not available in this browser tab.', 'error'));
+  const target = document.querySelector('.game-frame-wrap');
+  if (target?.requestFullscreen) target.requestFullscreen().catch(() => toast('Fullscreen is not available in this browser tab.', 'error'));
+  else toast('Fullscreen is not available in this browser.', 'error');
+}
+function openGameInFullscreen(title, htmlOrUrl) {
+  // Show the game view first, then request fullscreen during the same click gesture.
+  showView('game');
+  const target = document.querySelector('.game-frame-wrap');
+  const request = target?.requestFullscreen ? target.requestFullscreen() : null;
+  if (request && typeof request.catch === 'function') request.catch(() => toast('The game opened, but this browser did not allow fullscreen.', 'error'));
+  else if (!request) toast('The game opened, but fullscreen is not supported in this browser.', 'error');
+  return openGame(title, htmlOrUrl);
 }
 
 function initDatabase() {
@@ -817,11 +890,12 @@ async function refreshSavedGames() {
     const meta = document.createElement('small'); meta.textContent = `${(game.size / 1024).toFixed(1)} KB · Saved on this device`;
     const actions = document.createElement('div'); actions.className = 'saved-game-actions';
     const play = document.createElement('button'); play.className = 'btn btn-small btn-primary'; play.textContent = 'Play'; play.addEventListener('click', () => openGame(game.name, new Blob([game.html], { type: 'text/html' })));
+    const fullscreen = document.createElement('button'); fullscreen.className = 'btn btn-small btn-ghost'; fullscreen.textContent = '⛶ Fullscreen'; fullscreen.addEventListener('click', () => openGameInFullscreen(game.name, new Blob([game.html], { type: 'text/html' })));
     const remove = document.createElement('button'); remove.className = 'small-danger'; remove.textContent = 'Remove'; remove.addEventListener('click', async () => {
       await dbTransaction('readwrite', store => store.delete(game.id));
       await refreshSavedGames(); toast('Game removed from this browser.');
     });
-    actions.append(play, remove); card.append(title, meta, actions); target.appendChild(card);
+    actions.append(play, fullscreen, remove); card.append(title, meta, actions); target.appendChild(card);
   });
 }
 async function importHtmlFiles(files) {
@@ -839,25 +913,64 @@ async function importHtmlFiles(files) {
   if (list.length) toast('Your HTML game import is saved in this browser.');
 }
 
-const SEARCH_PICKS = [
-  { name: 'Neon Pong', sub: 'Real-time multiplayer', terms: 'neon pong multiplayer sports arcade competitive', category: 'multiplayer', action: 'multi:pong', emoji: '🏓', tone: 'cyan' },
-  { name: 'Connect Four', sub: 'Turn-based multiplayer', terms: 'connect four puzzle board strategy multiplayer', category: 'multiplayer', action: 'multi:connect-four', emoji: '🔴', tone: 'purple' },
-  { name: '2048', sub: 'Number puzzle · Single-player', terms: '2048 number puzzle solo brain logic', category: 'puzzle', action: 'builtin:2048', emoji: '🔢', tone: 'gold' },
-  { name: 'Snake', sub: 'Classic arcade · Single-player', terms: 'snake arcade reflex classic fast', category: 'arcade', action: 'builtin:snake', emoji: '🐍', tone: 'blue' }
-];
 function renderSearchPicks() {
-  const query = state.gameQuery.trim().toLowerCase();
-  const items = SEARCH_PICKS.filter(game => (state.gameFilter === 'all' || game.category === state.gameFilter || (state.gameFilter === 'arcade' && game.category === 'arcade')) && (!query || `${game.name} ${game.sub} ${game.terms}`.toLowerCase().includes(query)));
-  const host = $('search-results'); host.replaceChildren();
+  const query = state.gameQuery.trim();
+  const allGames = getHubBotGameList();
+  const categoryMatches = game => {
+    const category = String(game.category || '').toLowerCase();
+    const tags = new Set(game.tags || []);
+    if (state.gameFilter === 'all') return true;
+    if (state.gameFilter === 'multiplayer') return game.players === '2 players';
+    if (state.gameFilter === 'puzzle') return /puzzle|board|word|math|strategy/i.test(category) || ['puzzle','strategy','word','math','memory','logic'].some(tag => tags.has(tag));
+    if (state.gameFilter === 'arcade') return /arcade|racing|driving|platformer|sports/i.test(category) || ['arcade','racing','driving','platformer','reflex'].some(tag => tags.has(tag));
+    return true;
+  };
+  let items = hubBotSearchGames(allGames.filter(categoryMatches), query);
+  if (!query) {
+    const preferred = ['multi-pong','multi-connect-four','builtin-2048','builtin-snake'];
+    items.sort((a,b) => preferred.indexOf(a.id) - preferred.indexOf(b.id));
+  }
+  items = items.slice(0, query ? 18 : 8);
+  const host = $('search-results');
+  host.replaceChildren();
   if (!items.length) {
-    const empty = document.createElement('div'); empty.className = 'no-search-results'; empty.textContent = 'No featured matches. Try a broader search or browse the starter library below.'; host.appendChild(empty); return;
+    const empty = document.createElement('div');
+    empty.className = 'no-search-results';
+    empty.textContent = 'No close matches yet. Try a genre, mood, feature, or different spelling, or browse the full catalogue below.';
+    host.appendChild(empty);
+    return;
   }
   items.forEach(game => {
-    const button = document.createElement('button'); button.className = 'mini-game-card';
-    const icon = document.createElement('span'); icon.className = `mini-icon ${game.tone}`; icon.textContent = game.emoji;
-    const text = document.createElement('span'); const strong = document.createElement('strong'); strong.textContent = game.name; const small = document.createElement('small'); small.textContent = game.sub; text.append(strong, small);
-    const arrow = document.createElement('b'); arrow.textContent = '↗'; button.append(icon, text, arrow);
-    button.addEventListener('click', () => launchPick(game.action)); host.appendChild(button);
+    const card = document.createElement('article');
+    card.className = 'quick-pick-card';
+    const icon = document.createElement('span');
+    icon.className = 'mini-icon cyan';
+    icon.textContent = game.emoji || '🎮';
+    const copy = document.createElement('span');
+    copy.className = 'quick-pick-copy';
+    const title = document.createElement('strong');
+    title.textContent = game.title;
+    const small = document.createElement('small');
+    small.textContent = (game.description || `${game.category} · ${game.mode}`).slice(0, 140);
+    copy.append(title, small);
+    const actions = document.createElement('div');
+    actions.className = 'quick-pick-actions';
+    const play = document.createElement('button');
+    play.className = 'btn btn-small btn-primary';
+    play.type = 'button';
+    play.textContent = game.multiplayerId ? 'Create match' : 'Play';
+    play.addEventListener('click', () => hubBotLaunchGame(game.id));
+    actions.appendChild(play);
+    if (!game.multiplayerId) {
+      const fullscreen = document.createElement('button');
+      fullscreen.className = 'btn btn-small btn-ghost';
+      fullscreen.type = 'button';
+      fullscreen.textContent = '⛶ Fullscreen';
+      fullscreen.addEventListener('click', () => hubBotLaunchGame(game.id, true));
+      actions.appendChild(fullscreen);
+    }
+    card.append(icon, copy, actions);
+    host.appendChild(card);
   });
 }
 function launchPick(action) {
@@ -871,7 +984,19 @@ function quickMatch(gameId) {
   createP2PRoom(gameId);
 }
 
-// Hub Bot uses a compact open model directly in the browser. No API key, account, or AI server is needed.
+// Paste your public Cloudflare Worker chat endpoint here. It must end with /chat.
+// Example: https://gamehub-hubbot.YOUR-SUBDOMAIN.workers.dev/chat
+// Hosted Hub Bot endpoint for this GameHub deployment.
+const HUB_BOT_API_URL = 'https://gamehub-hubbot.hmh19.workers.dev/chat';
+function isHubBotHostedConfigured() {
+  try {
+    const url = new URL(HUB_BOT_API_URL);
+    return url.protocol === 'https:' && url.pathname.replace(/\/$/, '') === '/chat' &&
+      !/YOUR-WORKER-NAME|YOUR-SUBDOMAIN/i.test(url.hostname);
+  } catch (_) { return false; }
+}
+
+// On-device AI remains an optional fallback; hosted Cloudflare AI is preferred when configured.
 const HUB_BOT_LOCAL_MODEL = 'HuggingFaceTB/SmolLM2-360M-Instruct';
 const HUB_BOT_TRANSFORMERS_CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 let hubBotLocalGenerator = null;
@@ -968,28 +1093,186 @@ const HUB_BOT_GAME_TAGS = {
   higher: ['platformer', 'jumping', 'arcade', 'reflex', 'multiplayer']
 };
 const HUB_BOT_TAG_RULES = [
-  { tag: 'puzzle', re: /\b(puzzle|brain teaser|brainy|logic|riddle|think|thinking|mind game)\b/i },
-  { tag: 'strategy', re: /\b(strategy|strategic|tactic|planning|chess|board game)\b/i },
-  { tag: 'arcade', re: /\b(arcade|classic|old school|retro)\b/i },
-  { tag: 'quick', re: /\b(quick|short|fast|few minutes|bite.?sized|just a minute)\b/i },
-  { tag: 'reflex', re: /\b(reflex|reaction|timing|fast.?paced)\b/i },
-  { tag: 'sports', re: /\b(sport|sports|ball|pong)\b/i },
-  { tag: 'word', re: /\b(word|vocabulary|spelling|letters)\b/i },
-  { tag: 'math', re: /\b(math|mathematics|numbers|arithmetic)\b/i },
-  { tag: 'memory', re: /\b(memory|matching|remember)\b/i },
-  { tag: 'racing', re: /\b(race|racing|runner|speed|slope)\b/i },
-  { tag: 'casual', re: /\b(relaxing|relaxed|chill|casual|easygoing|low.?stress)\b/i },
+  { tag: 'puzzle', re: /\b(puzzle|brain teaser|brainy|logic|riddle|think|thinking|mind game|mahjong|tetris|match.?3)\b/i },
+  { tag: 'strategy', re: /\b(strategy|strategic|tactic|planning|chess|board game|turn.?based)\b/i },
+  { tag: 'arcade', re: /\b(arcade|classic|old school|retro|high score)\b/i },
+  { tag: 'quick', re: /\b(quick|short|fast|few minutes|bite.?sized|just a minute|instant)\b/i },
+  { tag: 'reflex', re: /\b(reflex|reaction|timing|fast.?paced|quick.?reaction)\b/i },
+  { tag: 'sports', re: /\b(sport|sports|ball|pong|basketball|football|soccer|tennis)\b/i },
+  { tag: 'word', re: /\b(word|vocabulary|spelling|letters|typing|guess the word)\b/i },
+  { tag: 'math', re: /\b(math|mathematics|numbers|arithmetic|equation)\b/i },
+  { tag: 'memory', re: /\b(memory|matching|remember|pairs|pattern recall)\b/i },
+  { tag: 'driving', re: /\b(driv(?:e|ing)|car|cars|vehicle|vehicles|parking|traffic|road)\b/i },
+  { tag: 'racing', re: /\b(race|racing|runner|speed|kart|rally|slope)\b/i },
+  { tag: 'casual', re: /\b(relaxing|relaxed|chill|casual|easygoing|low.?stress|laid.?back)\b/i },
   { tag: 'competitive', re: /\b(competitive|competition|versus|vs\.?|beat my friend|challenge|leaderboard|high score)\b/i },
   { tag: 'adventure', re: /\b(adventure|explore|exploration|quest|journey|open.?world)\b/i },
   { tag: 'survival', re: /\b(survival|survive|crafting|resource management)\b/i },
   { tag: 'platformer', re: /\b(platformer|platform game|jumping|side.?scroller)\b/i },
-  { tag: 'simulation', re: /\b(simulation|simulator|farming|building|management|tycoon)\b/i },
+  { tag: 'simulation', re: /\b(simulation|simulator|farming|building|management|tycoon|life sim)\b/i },
   { tag: 'story', re: /\b(story|story.?driven|narrative|characters|plot)\b/i },
-  { tag: 'music', re: /\b(music|rhythm|beat game|musical)\b/i },
-  { tag: 'horror', re: /\b(horror|scary|spooky|creepy|eerie)\b/i },
-  { tag: 'creative', re: /\b(creative|create|design|drawing|art|sandbox)\b/i },
+  { tag: 'music', re: /\b(music|rhythm|beat game|musical|dance)\b/i },
+  { tag: 'creative', re: /\b(creative|create|design|drawing|art|sandbox|build)\b/i },
+  { tag: 'flight', re: /\b(flight|flying|plane|aircraft|pilot)\b/i },
+  { tag: 'space', re: /\b(space|starship|galaxy|planet|orbit)\b/i },
   { tag: 'retro', re: /\b(retro|nostalgic|old.?school|classic)\b/i }
 ];
+const HUB_BOT_META_RULES = [
+  { re: /\b(driv(?:e|ing)|cars?|vehicles?|parking|traffic|kart|rally|highway|road)\b/i, category: 'Racing & Driving', emoji: '🏎️', tags: ['driving','racing','vehicles','speed','reflex'], aliases: ['car game','driving simulator','vehicle game'], description: 'A vehicle-focused game involving driving, routes, or road challenges. Check the game itself for its exact controls and objectives.' },
+  { re: /\b(rac(?:e|er|ing)|slope|speedway|runner)\b/i, category: 'Racing', emoji: '🏁', tags: ['racing','speed','reflex','competitive'], aliases: ['fast game','race game'], description: 'A speed-focused game built around racing or quick movement. Open it to see the exact course and controls.' },
+  { re: /\b(puzzle|2048|tetris|mahjong|match|block|tile)\b/i, category: 'Puzzle', emoji: '🧩', tags: ['puzzle','logic','brain','casual'], aliases: ['brain game','logic game','thinking game'], description: 'A puzzle-style pick for solving patterns, arranging pieces, or working through challenges.' },
+  { re: /\b(chess|checkers|connect.?four|tic.?tac.?toe|board)\b/i, category: 'Board & Strategy', emoji: '♟️', tags: ['board','strategy','planning','logic'], aliases: ['board game','tactics game'], description: 'A board-style game where planning moves and anticipating the next turn are useful.' },
+  { re: /\b(word|spell|letter|typing|hangman|wordle|scramble)\b/i, category: 'Word Games', emoji: '🔤', tags: ['word','vocabulary','spelling','brain'], aliases: ['word game','typing game','letter puzzle'], description: 'A word-focused game involving letters, spelling, vocabulary, or word guesses.' },
+  { re: /\b(math|number|arithmetic|equation|calculate)\b/i, category: 'Math & Numbers', emoji: '➗', tags: ['math','numbers','logic','brain'], aliases: ['number game','math game'], description: 'A number-focused game for practicing quick calculations or mathematical thinking.' },
+  { re: /\b(memory|matching|pairs|sequence|pattern)\b/i, category: 'Memory & Matching', emoji: '🧠', tags: ['memory','matching','patterns','focus'], aliases: ['memory game','matching game'], description: 'A memory or pattern game that rewards careful attention and remembering what you have seen.' },
+  { re: /\b(snake|pong|breakout|asteroid|arcade)\b/i, category: 'Arcade', emoji: '🕹️', tags: ['arcade','classic','reflex','high-score'], aliases: ['classic arcade','retro game'], description: 'An arcade-style game designed around straightforward controls, timing, and chasing a better score.' },
+  { re: /\b(platform|jump|flappy|run and jump)\b/i, category: 'Platformer', emoji: '🦘', tags: ['platformer','jumping','reflex','precision'], aliases: ['platform game','jumping game'], description: 'A platform-style game built around movement, jumping, and navigating obstacles.' },
+  { re: /\b(rhythm|music|dance|beat)\b/i, category: 'Music & Rhythm', emoji: '🎵', tags: ['music','rhythm','timing','reflex'], aliases: ['music game','beat game'], description: 'A music or rhythm game where timing actions to a beat is central.' },
+  { re: /\b(space|starship|galaxy|planet|orbit)\b/i, category: 'Space', emoji: '🚀', tags: ['space','arcade','exploration'], aliases: ['space game','sci fi game'], description: 'A space-themed game with a science-fiction setting. Its exact play style depends on the title.' },
+  { re: /\b(dice|die|roll)\b/i, category: 'Dice & Party', emoji: '🎲', tags: ['dice','chance','party','turn-based'], aliases: ['dice game','party game'], description: 'A dice-based game with turns and random rolls. Play to see how each round works.' },
+  { re: /\b(clicker|idle|tap|button|reaction|reflex)\b/i, category: 'Quick Challenges', emoji: '⚡', tags: ['quick','reflex','timing','clicker'], aliases: ['quick game','reaction game','button game'], description: 'A quick challenge built around taps, timing, or fast reactions.' },
+  { re: /\b(flight|flying|plane|aircraft|pilot)\b/i, category: 'Flight', emoji: '✈️', tags: ['flight','aviation','simulation'], aliases: ['flying game','airplane game'], description: 'A flight-themed game involving aircraft or flying. Check the game for its specific controls.' },
+  { re: /\b(farm|tycoon|city.?build|simulat|manager|idle|clicker)\b/i, category: 'Simulation', emoji: '🏗️', tags: ['simulation','building','management','creative'], aliases: ['sim game','building game','tycoon game'], description: 'A simulation or management-style game about building, growing, or managing something over time.' },
+  { re: /\b(adventure|quest|dungeon|explor|maze)\b/i, category: 'Adventure', emoji: '🗺️', tags: ['adventure','exploration','quest','puzzle'], aliases: ['adventure game','exploration game'], description: 'An adventure-style game that suggests exploration, navigation, or completing a quest.' },
+  { re: /\b(sport|basketball|football|soccer|tennis|golf|pong)\b/i, category: 'Sports', emoji: '🏅', tags: ['sports','competition','reflex'], aliases: ['sports game','ball game'], description: 'A sports-inspired game focused on a sport-like activity or head-to-head play.' },
+  { re: /\b(horror|scary|haunted|spooky|creepy)\b/i, category: 'Atmospheric', emoji: '🕯️', tags: ['atmospheric','adventure','story'], aliases: ['spooky game','mystery game'], description: 'A spooky or atmospheric game. Check its content and intensity before playing.' },
+  { re: /(animal|wildlife|pet|zoo|creature)/i, category: 'Animals & Wildlife', emoji: '🐾', tags: ['animals','wildlife','creatures','nature','discovery'], aliases: ['animal game','wildlife game','pet game'], description: 'The title points toward animals or wildlife. Explore the game to discover its actual objective, controls, and pace.' },
+  { re: /(forest|woods|woodland|jungle|nature|garden|plant|tree)/i, category: 'Nature & Exploration', emoji: '🌲', tags: ['nature','woodland','outdoors','exploration','discovery'], aliases: ['forest game','nature game','woodland adventure'], description: 'A nature-inspired title with hints of forests or the outdoors. The in-game experience reveals the specific challenge and controls.' },
+  { re: /(ocean|underwater|sea life|fish|shark|coral|island|sail|boat)/i, category: 'Ocean & Water', emoji: '🐠', tags: ['ocean','water','aquatic','exploration','discovery'], aliases: ['underwater game','ocean game','fishing game'], description: 'The name suggests a water or ocean theme. Dive in to find out what you can explore and how the game plays.' },
+  { re: /(food|cook|kitchen|restaurant|chef|cake|pizza|burger|bake)/i, category: 'Food & Cooking', emoji: '🍳', tags: ['food','cooking','kitchen','creative','casual'], aliases: ['cooking game','food game','restaurant game'], description: 'A food-themed pick that hints at cooking, serving, or kitchen activities. Check the game for its exact tasks.' },
+  { re: /(city|town|house|home|build|builder|tower|architect)/i, category: 'Building & Design', emoji: '🏗️', tags: ['building','design','creative','planning','simulation'], aliases: ['building game','city builder','design game'], description: 'A title that hints at making, shaping, or managing a place. Open it to discover the building tools and objectives.' },
+  { re: /(dragon|wizard|magic|fantasy|myth|castle|knight)/i, category: 'Fantasy & Quest', emoji: '🐉', tags: ['fantasy','quest','imagination','adventure','exploration'], aliases: ['fantasy game','magic game','quest game'], description: 'A fantasy-flavoured title that suggests an imaginative setting. The exact story and gameplay are best discovered in-game.' },
+  { re: /(snow|ski|ice|winter|snowboard|skate)/i, category: 'Snow & Ice', emoji: '⛷️', tags: ['winter','snow','ice','timing','precision'], aliases: ['snow game','ski game','winter game'], description: 'A winter or ice-themed pick. Try it to discover whether the challenge is about movement, timing, or precision.' },
+  { re: /(bubble|balloon|pop|bounce)/i, category: 'Bouncy & Casual', emoji: '🫧', tags: ['bouncy','casual','timing','aiming','quick-play'], aliases: ['bubble game','bouncy game','pop game'], description: 'The title suggests a playful, bouncy theme. Open the game to find its particular goal and controls.' },
+  { re: /(paint|draw|color|colour|art|pixel)/i, category: 'Art & Creativity', emoji: '🎨', tags: ['art','creative','colour','design','imagination'], aliases: ['art game','drawing game','creative game'], description: 'A creative-looking pick with hints of art, colour, or design. Explore it to see which tools and activities it offers.' }
+];
+
+function hubBotTitleTags(title) {
+  const text = String(title || '').toLowerCase();
+  const tags = [];
+  for (const rule of HUB_BOT_TAG_RULES) if (rule.re.test(text)) tags.push(rule.tag);
+  if (/snake/.test(text)) tags.push('arcade','classic','reflex','solo');
+  if (/slope/.test(text)) tags.push('racing','arcade','reflex','speed');
+  if (/2048|number|math/.test(text)) tags.push('puzzle','number','logic','brain');
+  if (/pong/.test(text)) tags.push('arcade','sports','reflex');
+  if (/connect.?four|tic.?tac.?toe/.test(text)) tags.push('board','strategy','logic');
+  if (/racing|racer|kart|driving|drive|car|vehicle|parking|traffic/.test(text)) tags.push('racing','driving','vehicles','speed');
+  if (/adventure|quest|explor|maze|dungeon/.test(text)) tags.push('adventure','exploration');
+  if (/farm|tycoon|city.?build|simulat|manager|idle|clicker/.test(text)) tags.push('simulation','creative','management');
+  if (/platform|jump.?n.?run|flappy/.test(text)) tags.push('platformer','reflex','jumping');
+  if (/horror|scary|haunted|monster/.test(text)) tags.push('atmospheric','story');
+  if (/rhythm|music|dance|beat/.test(text)) tags.push('music','rhythm','timing');
+  if (/story|visual.?novel|narrative/.test(text)) tags.push('story','adventure');
+  if (/sandbox|creative|builder|paint|draw/.test(text)) tags.push('creative','building');
+  if (/survival|craft/.test(text)) tags.push('survival','adventure');
+  if (/trivia|quiz|knowledge/.test(text)) tags.push('puzzle','brain','casual');
+  if (/word|letter|spell|typing|scramble/.test(text)) tags.push('word','vocabulary','spelling');
+  if (/memory|match|pair|sequence|pattern/.test(text)) tags.push('memory','matching','focus');
+  return [...new Set(tags)];
+}
+
+function hubBotStableHash(value) {
+  let hash = 2166136261;
+  for (const char of String(value || '')) { hash ^= char.charCodeAt(0); hash = Math.imul(hash, 16777619); }
+  return hash >>> 0;
+}
+function inferHubBotMetadata(title, categoryHint = '', id = '') {
+  const text = `${title || ''} ${categoryHint || ''}`.toLowerCase();
+  const match = HUB_BOT_META_RULES.find(rule => rule.re.test(text));
+  const hash = hubBotStableHash(`${id}|${title}`);
+  const fallbackEmojis = ['🧭','🎯','🌟','🪄','🧿','🌀','🪐','🦋','🎨','🧩','🛸','🏆','🧸','🔮','🎲','🐾','🌈','🪁'];
+  const fallbackDescriptions = [
+    `${title} is a GameHub catalogue pick. Its title offers a clue to the theme; open it to discover the actual goal, controls, and pace.`,
+    `Curious about ${title}? Give it a try and see what kind of challenge it offers. The catalogue does not include a verified gameplay summary for this entry yet.`,
+    `${title} is ready to explore. The exact mechanics are not clear from its title alone, so the game itself is the best guide to how it plays.`,
+    `A different kind of GameHub discovery: ${title}. Open the game to learn its objective and controls rather than relying on a guessed description.`,
+    `Meet ${title}, one of the titles in the GameHub collection. Its detailed gameplay has not been verified in the catalogue, so this is one to explore for yourself.`,
+    `${title} adds another option to browse. Check the game itself for its goal, controls, and whether its pace suits what you feel like playing.`
+  ];
+  const fallbackTagSets = [
+    ['discovery','first look','try it out'],
+    ['fresh find','browse','quick start'],
+    ['new pick','explore','game collection'],
+    ['curiosity pick','first look','quick start'],
+    ['surprise pick','explore','try something new'],
+    ['catalogue find','browse','jump in'],
+    ['game pick','discover','give it a go'],
+    ['something different','explore','quick start']
+  ];
+  const category = match?.category || categoryHint || 'Game Discovery';
+  const extraTags = match?.tags || fallbackTagSets[hash % fallbackTagSets.length];
+  const tags = [...new Set([...(match?.tags || []), ...hubBotTitleTags(title), ...hubBotTitleTags(categoryHint), ...extraTags])].slice(0, 8);
+  let emoji = match?.emoji || fallbackEmojis[hash % fallbackEmojis.length];
+  if (match?.category === 'Animals & Wildlife' && /(forest|woods|woodland|jungle)/i.test(text)) emoji = '🦊';
+  else if (match?.category === 'Nature & Exploration' && /(animal|pet|wildlife)/i.test(text)) emoji = '🐾';
+  const description = match?.description || fallbackDescriptions[hash % fallbackDescriptions.length];
+  const keywords = [...new Set([title, category, ...(match?.aliases || []), ...tags])].filter(Boolean);
+  return { category, emoji, description, tags, keywords };
+}
+
+function normalizeHubBotSearchText(value) {
+  return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+const HUB_BOT_SEARCH_SYNONYMS = {
+  driving: ['drive','car','cars','vehicle','vehicles','racing','road','parking','traffic'],
+  drive: ['driving','car','vehicle','racing'], car: ['cars','driving','vehicle','racing'],
+  racing: ['race','driving','car','kart','speed','vehicles'], race: ['racing','driving','speed'],
+  solo: ['single player','alone','by myself','one player'], alone: ['solo','single player'],
+  multiplayer: ['two player','2 player','with friend','versus','co op'], friend: ['multiplayer','two player','versus'],
+  chill: ['relaxing','casual','calm','low stress'], relaxing: ['chill','casual','calm'],
+  brain: ['puzzle','logic','memory','thinking'], puzzle: ['brain','logic','riddle','matching'],
+  fast: ['quick','speed','reflex','reaction'], quick: ['fast','short','few minutes'],
+  words: ['word','letters','spelling','vocabulary'], numbers: ['math','number','2048'],
+  build: ['building','creative','simulation','tycoon'], explore: ['adventure','exploration','quest','maze']
+};
+function hubBotEditDistanceOne(a, b) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length,b.length) < 4) return false;
+  let i=0, j=0, edits=0;
+  while (i<a.length && j<b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  return edits + ((i<a.length || j<b.length) ? 1 : 0) <= 1;
+}
+function hubBotSearchScore(game, query) {
+  const normalized = normalizeHubBotSearchText(query);
+  if (!normalized) return 1;
+  const searchable = normalizeHubBotSearchText([
+    game.title, game.category, game.genre, game.description,
+    ...(game.tags || []), ...(game.keywords || [])
+  ].join(' '));
+  const title = normalizeHubBotSearchText(game.title);
+  const tokens = normalized.split(' ').filter(token => !['a','an','the','game','games','for','of','with','me','some','what','about','want','play','find'].includes(token));
+  if (!tokens.length) return searchable.includes(normalized) ? 5 : 0;
+  let score = searchable.includes(normalized) ? 18 : 0;
+  let matched = 0;
+  const searchableWords = searchable.split(' ');
+  const titleWords = title.split(' ');
+  for (const token of tokens) {
+    const expansion = [token, ...(HUB_BOT_SEARCH_SYNONYMS[token] || [])].map(normalizeHubBotSearchText);
+    let tokenScore = 0;
+    for (const term of expansion) {
+      if (!term) continue;
+      if (title.includes(term)) tokenScore = Math.max(tokenScore, term === token ? 10 : 5);
+      else if (searchable.includes(term)) tokenScore = Math.max(tokenScore, term === token ? 6 : 3);
+      else if (term.length >= 4 && searchableWords.some(word => hubBotEditDistanceOne(term, word))) tokenScore = Math.max(tokenScore, 2);
+    }
+    if (tokenScore) { matched++; score += tokenScore; }
+  }
+  return matched === tokens.length ? score + 4 : (matched ? score - (tokens.length - matched) * 5 : 0);
+}
+function hubBotSearchGames(games, query) {
+  const q = String(query || '').trim();
+  return (games || []).map((game, index) => ({ game, index, score: hubBotSearchScore(game, q) }))
+    .filter(item => !q || item.score > 0)
+    .sort((a,b) => b.score - a.score || a.index - b.index)
+    .map(item => item.game);
+}
 const HUB_BOT_SKIP_TITLE = /\b(casino|slots?|poker|blackjack|betting|sportsbook|gambling|adult|nsfw|porn|weed|cannabis|marijuana|firearms?|weapons?|guns?|rifles?|pistols?|shotguns?|knives|knife|swords?|explosives?|bombs?)\b/i;
 
 function hubBotTitleTags(title) {
@@ -1020,12 +1303,17 @@ function getHubBotGameList() {
   const add = game => {
     if (!game || !game.id || !game.title || ids.has(game.id) || HUB_BOT_SKIP_TITLE.test(game.title)) return;
     ids.add(game.id);
+    const inferred = inferHubBotMetadata(game.title, game.category || '', game.id);
+    const actualCategory = String(game.category || inferred.category || 'Game').slice(0, 40);
+    const tags = [...new Set([...(game.tags || []), ...inferred.tags])].slice(0, 24);
+    const keywords = [...new Set([...(game.keywords || []), ...inferred.keywords, ...(game.aliases || [])])].slice(0, 50);
     games.push({
       id: String(game.id), title: String(game.title).slice(0, 90),
-      category: String(game.category || 'Game').slice(0, 40),
-      mode: String(game.mode || 'Single-player').slice(0, 40),
+      category: actualCategory, genre: inferred.category,
+      mode: String(game.mode || 'Single-player').slice(0, 60),
       players: String(game.players || '1 player').slice(0, 30),
-      emoji: game.emoji || '🎮', tags: [...new Set(game.tags || [])].slice(0, 18),
+      emoji: game.emoji || inferred.emoji, description: String(game.description || inferred.description).slice(0, 260),
+      tags, keywords,
       action: game.action || null, url: game.url || null, html: game.html || null,
       builtin: game.builtin || null, multiplayerId: game.multiplayerId || null
     });
@@ -1057,15 +1345,17 @@ function getHubBotGameList() {
   return games;
 }
 
-function hubBotLaunchGame(id) {
+function hubBotLaunchGame(id, fullscreen = false) {
   const game = getHubBotGameList().find(item => item.id === id);
   if (!game) { toast('That recommendation is no longer in the catalogue. Refresh the game list and try again.', 'error'); return; }
   if (game.multiplayerId) return createP2PRoom(game.multiplayerId);
-  if (game.builtin === 'snake') return openGame('Snake', new Blob([makeSnakeHtml()], { type: 'text/html' }));
-  if (game.builtin === '2048') return openGame('2048', new Blob([make2048Html()], { type: 'text/html' }));
-  if (game.html) return openGame(game.title, new Blob([game.html], { type: 'text/html' }));
-  if (game.url) return openGame(game.title, game.url);
-  toast('This game cannot be launched from the current catalogue.', 'error');
+  let source = null;
+  if (game.builtin === 'snake') source = new Blob([makeSnakeHtml()], { type: 'text/html' });
+  else if (game.builtin === '2048') source = new Blob([make2048Html()], { type: 'text/html' });
+  else if (game.html) source = new Blob([game.html], { type: 'text/html' });
+  else if (game.url) source = game.url;
+  if (!source) { toast('This game cannot be launched from the current catalogue.', 'error'); return; }
+  return fullscreen ? openGameInFullscreen(game.title, source) : openGame(game.title, source);
 }
 
 function hubBotIsNegated(text, regex) {
@@ -1101,8 +1391,9 @@ function scoreHubBotGame(game, preferences) {
   for (const tag of preferences.negativeTags) score -= tags.has(tag) ? 9 : 0;
   const titleWords = title.split(/[^a-z0-9]+/).filter(word => word.length > 2);
   for (const word of titleWords) if (preferences.text.includes(word)) score += 7;
-  if (game.category === 'Puzzle' && preferences.wantedTags.includes('puzzle')) score += 3;
-  if (game.category === 'Arcade' && preferences.wantedTags.includes('arcade')) score += 2;
+  if ((game.category === 'Puzzle' || game.genre === 'Puzzle') && preferences.wantedTags.includes('puzzle')) score += 3;
+  if (/driving|racing/i.test(game.genre || game.category) && (preferences.wantedTags.includes('driving') || preferences.wantedTags.includes('racing'))) score += 5;
+  if ((game.category === 'Arcade' || game.genre === 'Arcade') && preferences.wantedTags.includes('arcade')) score += 2;
   if (game.category === 'Multiplayer' && preferences.playerType === 'two') score += 2;
   return score;
 }
@@ -1152,7 +1443,51 @@ function buildLocalHubBotReply() {
 }
 
 async function checkHubBotService() {
-  setHubBotStatus('Private on-device AI · loads when first used');
+  if (isHubBotHostedConfigured()) {
+    setHubBotStatus('Cloudflare AI · ready to connect');
+    try {
+      const healthUrl = new URL(HUB_BOT_API_URL);
+      healthUrl.pathname = '/health';
+      const response = await fetch(healthUrl.toString(), { method: 'GET', cache: 'no-store' });
+      if (response.ok) setHubBotStatus('Cloudflare AI · connected');
+      else setHubBotStatus('Cloudflare AI · check Worker settings');
+    } catch (_) {
+      setHubBotStatus('Cloudflare AI · connection not verified');
+    }
+  } else {
+    setHubBotStatus('Worker URL not set · built-in finder ready');
+  }
+}
+
+async function generateHubBotHostedReply(games) {
+  const localMatches = buildLocalHubBotReply();
+  const messages = HUB_BOT_HISTORY.slice(-8).map(item => ({
+    role: item.role === 'assistant' ? 'assistant' : 'user',
+    content: String(item.content || '').slice(0, 800)
+  }));
+  const latestPrompt = HUB_BOT_HISTORY.filter(item => item.role === 'user').slice(-1)[0]?.content || '';
+  // Send the most relevant portion of the full local catalogue to stay within the Worker request-size limit.
+  const catalogue = hubBotSearchGames(games, latestPrompt).slice(0, 40).map(game => ({
+    id: game.id, title: game.title, category: game.category, mode: game.mode,
+    players: game.players, emoji: game.emoji, description: String(game.description || '').slice(0, 130),
+    tags: (game.tags || []).slice(0, 10), keywords: (game.keywords || []).slice(0, 8)
+  }));
+  setHubBotStatus('Cloudflare AI · thinking…');
+  const response = await fetch(HUB_BOT_API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
+    body: JSON.stringify({ messages, games: catalogue })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.error || `Hub Bot Worker returned ${response.status}.`);
+  if (typeof data?.message !== 'string' || !data.message.trim()) throw new Error('The Worker returned an empty reply.');
+  setHubBotStatus('Cloudflare AI · connected');
+  return {
+    message: data.message.trim().slice(0, 1800),
+    recommendations: localMatches.recommendations,
+    follow_up: localMatches.follow_up
+  };
 }
 
 function appendHubBotMessage(role, content, details = {}) {
@@ -1165,7 +1500,7 @@ function appendHubBotMessage(role, content, details = {}) {
   const bubble = document.createElement('div');
   bubble.className = 'bot-bubble';
   const heading = document.createElement('strong');
-  heading.textContent = role === 'user' ? 'You' : `Hub Bot${details.source === 'ai-local' ? ' · On-device AI' : ' · Game Finder'}`;
+  heading.textContent = role === 'user' ? 'You' : `Hub Bot${details.source === 'ai-cloud' ? ' · Cloud AI' : details.source === 'ai-local' ? ' · On-device AI' : ' · Game Finder'}`;
   const paragraph = document.createElement('p');
   paragraph.textContent = content;
   bubble.append(heading, paragraph);
@@ -1185,11 +1520,21 @@ function appendHubBotMessage(role, content, details = {}) {
       const reason = document.createElement('p'); reason.textContent = String(rec.reason || `${game.category} · ${game.mode}`);
       const meta = document.createElement('small'); meta.className = 'bot-rec-meta'; meta.textContent = `${game.category} · ${game.players} · ${game.mode}`;
       copy.append(title, reason, meta);
+      const actions = document.createElement('div');
+      actions.className = 'bot-recommendation-actions';
       const button = document.createElement('button');
       button.className = 'btn btn-small btn-primary';
       button.textContent = game.multiplayerId ? 'Create match' : 'Play now';
       button.addEventListener('click', () => hubBotLaunchGame(game.id));
-      card.append(emoji, copy, button);
+      actions.appendChild(button);
+      if (!game.multiplayerId) {
+        const fullscreen = document.createElement('button');
+        fullscreen.className = 'btn btn-small btn-ghost';
+        fullscreen.textContent = '⛶ Fullscreen';
+        fullscreen.addEventListener('click', () => hubBotLaunchGame(game.id, true));
+        actions.appendChild(fullscreen);
+      }
+      card.append(emoji, copy, actions);
       list.appendChild(card);
     });
     if (list.childElementCount) bubble.appendChild(list);
@@ -1292,17 +1637,30 @@ async function askHubBot(prompt) {
   const typing = addHubBotTyping();
   const games = getHubBotGameList();
   let reply = null;
-  let source = 'local';
-  try {
-    reply = await generateHubBotOnDeviceReply(games);
-    source = 'ai-local';
-  } catch (error) {
-    console.warn('Hub Bot on-device AI unavailable; using the built-in GameHub finder.', error?.message || error);
-    reply = buildLocalHubBotReply();
-    if (reply.message) {
-      reply.message += ' I could not load the on-device language model in this browser, so these matches come from GameHub’s built-in finder instead.';
+  let source = 'game-finder';
+
+  if (isHubBotHostedConfigured()) {
+    try {
+      reply = await generateHubBotHostedReply(games);
+      source = 'ai-cloud';
+    } catch (error) {
+      console.warn('Hub Bot Cloudflare request failed; using the local catalogue matcher.', error?.message || error);
+      reply = buildLocalHubBotReply();
+      reply.message += ' The hosted AI service could not be reached, so I used GameHub’s built-in smart finder for these matches.';
+      setHubBotStatus('Cloudflare AI unavailable · Game Finder active');
+    }
+  } else {
+    try {
+      reply = await generateHubBotOnDeviceReply(games);
+      source = 'ai-local';
+    } catch (error) {
+      console.warn('Hub Bot on-device AI unavailable; using the built-in GameHub finder.', error?.message || error);
+      reply = buildLocalHubBotReply();
+      reply.message += ' The hosted Worker URL has not been added yet, and the on-device model was unavailable, so these matches come from GameHub’s smart finder.';
+      setHubBotStatus('Worker URL not set · Game Finder active');
     }
   }
+
   typing.remove();
   appendHubBotMessage('assistant', reply.message, { ...reply, source });
   const historyText = [reply.message, ...reply.recommendations.map(rec => {
@@ -1319,6 +1677,7 @@ async function askHubBot(prompt) {
 
 // Main navigation
 document.querySelectorAll('.nav-item').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
+$('global-back').addEventListener('click', goBackView);
 document.querySelectorAll('[data-goto]').forEach(button => button.addEventListener('click', () => showView(button.dataset.goto)));
 $('nickname-chip').addEventListener('click', () => {
   $('nickname-input').value = state.nickname;
@@ -1376,15 +1735,16 @@ $('see-all-games').addEventListener('click', browseLibrary);
 $('open-puzzle-card').addEventListener('click', () => launchPick('builtin:2048'));
 $('starter-library').addEventListener('click', event => { const button = event.target.closest('[data-pick]'); if (button) launchPick(button.dataset.pick); });
 $('game-search').addEventListener('input', event => { state.gameQuery = event.target.value; renderSearchPicks(); });
-$('game-search').addEventListener('keydown', event => { if (event.key === 'Enter') { state.gameQuery = event.target.value; renderSearchPicks(); if (!document.querySelector('#search-results .mini-game-card')) browseLibrary(); } });
+$('game-search').addEventListener('keydown', event => { if (event.key === 'Enter') { state.gameQuery = event.target.value; renderSearchPicks(); if (!document.querySelector('#search-results .quick-pick-card')) browseLibrary(); } });
 document.querySelectorAll('.filter-pill').forEach(button => button.addEventListener('click', () => {
   state.gameFilter = button.dataset.filter;
   document.querySelectorAll('.filter-pill').forEach(item => item.classList.toggle('active', item === button));
   renderSearchPicks();
 }));
 $('game-file-input').addEventListener('change', async event => { await importHtmlFiles(event.target.files); event.target.value = ''; });
-$('back-from-game').addEventListener('click', () => showView('library'));
+$('back-from-game').addEventListener('click', goBackView);
 $('fullscreen-game').addEventListener('click', openGameFullscreen);
+$('fullscreen-match').addEventListener('click', () => { const target = $('match-stage'); if (target?.requestFullscreen) target.requestFullscreen().catch(() => toast('Fullscreen is not available for this match.', 'error')); else toast('Fullscreen is not supported in this browser.', 'error'); });
 $('bot-form').addEventListener('submit', event => { event.preventDefault(); const prompt = $('bot-prompt').value.trim(); if (!prompt || $('bot-submit').disabled) return; $('bot-prompt').value = ''; askHubBot(prompt); });
 document.querySelectorAll('#view-bot .suggestion-chip').forEach(button => button.addEventListener('click', () => { const prompt = button.dataset.prompt; $('bot-prompt').value = ''; askHubBot(prompt); }));
 document.querySelectorAll('[data-close-modal]').forEach(button => button.addEventListener('click', () => button.closest('.modal-backdrop').classList.remove('open')));
@@ -2678,26 +3038,17 @@ async function loadFullCatalogue() {
       let n = String(raw || '').replace(/^cl/i, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[._-]+/g, ' ');
       return n.replace(/\b\w/g, c => c.toUpperCase()).trim() || raw;
     }
-    function tag(title) {
-      const t = title.toLowerCase();
-      if (/2048|puzzle|match|mahjong|tetris|wordle/.test(t)) return { icon: '🧩', cat: 'Puzzle' };
-      if (/race|car|drive|ski|snowboard/.test(t)) return { icon: '🏎️', cat: 'Racing' };
-      if (/clicker|idle|tycoon|sim/.test(t)) return { icon: '🪙', cat: 'Simulation' };
-      if (/chess|strategy/.test(t)) return { icon: '♟️', cat: 'Strategy' };
-      if (/flappy|snake|pong|arcade/.test(t)) return { icon: '🕹️', cat: 'Arcade' };
-      return { icon: '🎮', cat: 'Arcade' };
-    }
     CATALOGUE = rawNames.map(raw => {
       const file = String(raw || '').replace(/\\/g, '').replace(/\.html?$/i, '');
       const title = prettify(file);
       const id = 'ugs-' + file.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      const t = tag(title);
-      return { id, title, icon: t.icon, category: t.cat, url: UGS_FILES_BASE + encodeURIComponent(file + '.html'), _ugs: true };
+      const t = inferHubBotMetadata(title);
+      return { id, title, icon: t.emoji, category: t.category, description: t.description, tags: t.tags, keywords: t.keywords, url: UGS_FILES_BASE + encodeURIComponent(file + '.html'), _ugs: true };
     }).filter(g => g.title);
     CATALOGUE.unshift(
-      { id: 'snake', title: 'Snake', icon: '🐍', category: 'Arcade', builtin: 'snake' },
-      { id: '2048', title: '2048', icon: '🔢', category: 'Puzzle', builtin: '2048' },
-      { id: 'pong', title: 'Neon Pong', icon: '🏓', category: 'Multiplayer', builtin: 'pong' }
+      { id: 'snake', title: 'Snake', icon: '🐍', category: 'Arcade', description: 'Guide the snake, collect items, and avoid running into obstacles. A classic single-player arcade challenge.', tags: ['arcade','classic','reflex','solo','high-score'], keywords: ['snake game','classic arcade','solo'], builtin: 'snake' },
+      { id: '2048', title: '2048', icon: '🔢', category: 'Puzzle', description: 'Slide matching number tiles together and build toward the 2048 tile. A thoughtful single-player number puzzle.', tags: ['puzzle','numbers','logic','brain','solo','casual'], keywords: ['number puzzle','math','logic game'], builtin: '2048' },
+      { id: 'pong', title: 'Neon Pong', icon: '🏓', category: 'Multiplayer', description: 'A two-player real-time paddle match with an arcade feel. Create a private room to play with a friend.', tags: ['multiplayer','sports','arcade','reflex','competitive'], keywords: ['paddle game','ball game','two player'], builtin: 'pong' }
     );
     renderCatalogue();
     toast('Loaded ' + CATALOGUE.length + ' games');
@@ -2707,31 +3058,87 @@ async function loadFullCatalogue() {
   }
 }
 
+function launchCatalogueGame(game, fullscreen = false) {
+  if (game.builtin === 'pong') {
+    if (fullscreen) toast('Neon Pong opens in its multiplayer room rather than the single-player game frame.');
+    return createP2PRoom('pong');
+  }
+  let title = game.title;
+  let source = null;
+  if (game.builtin === 'snake') source = new Blob([makeSnakeHtml()], { type: 'text/html' });
+  else if (game.builtin === '2048') source = new Blob([make2048Html()], { type: 'text/html' });
+  else if (game.url) source = game.url;
+  if (!source) { toast('This game is not available yet.'); return; }
+  return fullscreen ? openGameInFullscreen(title, source) : openGame(title, source);
+}
+
 function renderCatalogue(query = '') {
   const grid = $('catalogue-grid');
   if (!grid) return;
-  const q = query.toLowerCase();
-  const list = CATALOGUE.filter(g => !q || g.title.toLowerCase().includes(q) || (g.category || '').toLowerCase().includes(q));
-  grid.innerHTML = '';
+  const list = hubBotSearchGames(CATALOGUE, query);
+  grid.replaceChildren();
   if (!list.length) {
-    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><span>🔍</span><strong>No matches</strong></div>';
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.style.gridColumn = '1/-1';
+    const icon = document.createElement('span'); icon.textContent = '🔎';
+    const title = document.createElement('strong'); title.textContent = 'No close matches';
+    const detail = document.createElement('p'); detail.textContent = 'Try another genre, a related word, or a simpler spelling.';
+    empty.append(icon, title, detail); grid.appendChild(empty);
     return;
   }
   list.forEach(g => {
-    const card = document.createElement('button');
-    card.className = 'mini-game-card';
-    card.innerHTML = `<span class="mini-icon cyan">${g.icon || '🎮'}</span><span><strong>${g.title}</strong><small>${g.category || 'Game'}</small></span><b>↗</b>`;
-    card.addEventListener('click', () => {
-      if (g.builtin === 'snake') openGame('Snake', new Blob([makeSnakeHtml()], { type: 'text/html' }));
-      else if (g.builtin === '2048') openGame('2048', new Blob([make2048Html()], { type: 'text/html' }));
-      else if (g.builtin === 'pong') { createP2PRoom('pong'); }
-      else if (g.url) openGame(g.title, g.url);
-      else toast('This game is not available yet.');
+    const inferred = inferHubBotMetadata(g.title, g.category || '', g.id || '');
+    const card = document.createElement('article');
+    card.className = 'catalogue-card';
+    const icon = document.createElement('span');
+    icon.className = 'mini-icon cyan';
+    icon.textContent = g.icon || inferred.emoji || '🎮';
+    const copy = document.createElement('div');
+    copy.className = 'catalogue-card-copy';
+    const title = document.createElement('strong'); title.textContent = g.title;
+    const category = document.createElement('small'); category.textContent = g.category || inferred.category || 'Game Discovery';
+    const description = document.createElement('span');
+    description.className = 'catalogue-description';
+    description.textContent = String(g.description || inferred.description).slice(0, 220);
+    const tags = document.createElement('span');
+    tags.className = 'catalogue-tags';
+    const canonical = value => String(value || '').toLowerCase().replace(/[-_]+/g, ' ').trim();
+    const mergedTags = [];
+    const seenTags = new Set();
+    for (const tag of [...(g.tags || []), ...inferred.tags]) {
+      const key = canonical(tag);
+      if (!key || seenTags.has(key)) continue;
+      seenTags.add(key); mergedTags.push(String(tag).replace(/[-_]+/g, ' '));
+      if (mergedTags.length >= 5) break;
+    }
+    mergedTags.forEach(tag => {
+      const chip = document.createElement('span'); chip.className = 'catalogue-tag';
+      chip.textContent = tag.replace(/\b\w/g, char => char.toUpperCase()); tags.appendChild(chip);
     });
+    copy.append(title, category, description);
+    if (tags.childElementCount) copy.appendChild(tags);
+    const actions = document.createElement('div');
+    actions.className = 'catalogue-card-actions';
+    const play = document.createElement('button');
+    play.className = 'btn btn-small btn-primary'; play.type = 'button';
+    play.textContent = g.builtin === 'pong' ? 'Create match' : 'Play';
+    play.addEventListener('click', () => launchCatalogueGame(g, false));
+    actions.appendChild(play);
+    const fullscreen = document.createElement('button');
+    fullscreen.className = 'btn btn-small btn-ghost'; fullscreen.type = 'button';
+    fullscreen.textContent = '⛶ Fullscreen';
+    if (g.builtin === 'pong') {
+      fullscreen.disabled = true; fullscreen.title = 'Neon Pong opens in a multiplayer room.';
+    } else {
+      fullscreen.addEventListener('click', () => launchCatalogueGame(g, true));
+    }
+    actions.appendChild(fullscreen);
+    copy.appendChild(actions);
+    card.append(icon, copy);
     grid.appendChild(card);
   });
 }
-
 $('catalogue-search')?.addEventListener('input', e => renderCatalogue(e.target.value));
 $('refresh-ugs')?.addEventListener('click', loadFullCatalogue);
 
