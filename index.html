@@ -827,19 +827,47 @@ async function openGame(title, htmlOrUrl) {
   state.currentBlobUrl = blobUrl;
 }
 
-function openGameFullscreen() {
-  const target = document.querySelector('.game-frame-wrap');
-  if (target?.requestFullscreen) target.requestFullscreen().catch(() => toast('Fullscreen is not available in this browser tab.', 'error'));
-  else toast('Fullscreen is not available in this browser.', 'error');
+function openGameInNewTab(title, htmlOrUrl) {
+  const win = window.open('about:blank', '_blank');
+  if (!win) {
+    toast('Pop-up blocked. Allow pop-ups for this site to open games in a new tab.', 'error');
+    return;
+  }
+  try {
+    if (htmlOrUrl instanceof Blob) {
+      const url = URL.createObjectURL(htmlOrUrl);
+      win.location.href = url;
+      // Clean up after a delay so the tab has time to load
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } else if (typeof htmlOrUrl === 'string') {
+      win.location.href = htmlOrUrl;
+    } else {
+      win.close();
+      toast('Could not open this game in a new tab.', 'error');
+    }
+    toast('Opened ' + (title || 'game') + ' in a new tab.');
+  } catch (err) {
+    console.error(err);
+    try { win.close(); } catch (_) {}
+    toast('Could not open the game in a new tab.', 'error');
+  }
 }
+
+function openGameFullscreen() {
+  // Prefer opening the current game in a fresh tab when the fullscreen button is used.
+  if (state.currentGame) {
+    const source = state.currentBlobUrl || state.currentGame.url;
+    if (source) {
+      openGameInNewTab(state.currentGame.title, source);
+      return;
+    }
+  }
+  toast('No game is currently loaded to open in a new tab.', 'error');
+}
+
 function openGameInFullscreen(title, htmlOrUrl) {
-  // Show the game view first, then request fullscreen during the same click gesture.
-  showView('game');
-  const target = document.querySelector('.game-frame-wrap');
-  const request = target?.requestFullscreen ? target.requestFullscreen() : null;
-  if (request && typeof request.catch === 'function') request.catch(() => toast('The game opened, but this browser did not allow fullscreen.', 'error'));
-  else if (!request) toast('The game opened, but fullscreen is not supported in this browser.', 'error');
-  return openGame(title, htmlOrUrl);
+  // Fullscreen button now means "open in a new tab" (about:blank).
+  openGameInNewTab(title, htmlOrUrl);
 }
 
 function initDatabase() {
@@ -1099,6 +1127,8 @@ const HUB_BOT_TAG_RULES = [
   { tag: 'quick', re: /\b(quick|short|fast|few minutes|bite.?sized|just a minute|instant)\b/i },
   { tag: 'reflex', re: /\b(reflex|reaction|timing|fast.?paced|quick.?reaction)\b/i },
   { tag: 'sports', re: /\b(sport|sports|ball|pong|basketball|football|soccer|tennis)\b/i },
+  { tag: 'skiing', re: /\b(ski(?:ing)?|snow(?:board)?|winter sports|alpine|slopes|snow)\b/i },
+  { tag: 'winter', re: /\b(winter|snow|ice|skiing|alpine)\b/i },
   { tag: 'word', re: /\b(word|vocabulary|spelling|letters|typing|guess the word)\b/i },
   { tag: 'math', re: /\b(math|mathematics|numbers|arithmetic|equation)\b/i },
   { tag: 'memory', re: /\b(memory|matching|remember|pairs|pattern recall)\b/i },
@@ -1405,6 +1435,7 @@ function scoreHubBotGame(game, preferences) {
   if ((game.category === 'Puzzle' || game.genre === 'Puzzle') && preferences.wantedTags.includes('puzzle')) score += 3;
   if (/driving|racing/i.test(game.genre || game.category) && (preferences.wantedTags.includes('driving') || preferences.wantedTags.includes('racing'))) score += 5;
   if ((game.category === 'Arcade' || game.genre === 'Arcade') && preferences.wantedTags.includes('arcade')) score += 2;
+  if ((game.category === 'Snow & Ice' || /snow|ski|winter/i.test(game.category || '') || /ski|snow|alpine/i.test(game.title || '')) && (preferences.wantedTags.includes('skiing') || preferences.wantedTags.includes('winter'))) score += 8;
   if (game.category === 'Multiplayer' && preferences.playerType === 'two') score += 2;
   return score;
 }
